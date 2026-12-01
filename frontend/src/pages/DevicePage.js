@@ -5,7 +5,7 @@ import { ReactComponent as PDFIcon } from '../assets/pdf.svg';
 import Toast from "../components/Toast";
 import LoginRequired from "../components/ai/LoginRequired";
 
-export default function DevicePage({ currentUser }) {
+export default function DevicePage({ currentUser, onCartChange }) {
     const { id } = useParams();
     const navigate = useNavigate();
     const [device, setDevice] = useState(null);
@@ -37,6 +37,7 @@ export default function DevicePage({ currentUser }) {
         }
         try {
             await addDeviceToCart(device.id);
+            onCartChange();
             setToast({ message: "Устройство добавлено в корзину" });
         }
         catch(e){setToast({ message: "Ошибка при добавлении в корзину" });}

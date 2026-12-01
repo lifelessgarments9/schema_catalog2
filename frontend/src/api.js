@@ -146,6 +146,7 @@ export async function addDeviceToCart(deviceId) {
         headers: authHeaders(true),
         body: JSON.stringify({ device: deviceId }),
     });
+    if (!response.ok) throw new Error("Не удалось добавить устройство в корзину.");
     return response.json();
 }
 
@@ -155,6 +156,7 @@ export async function removeDeviceFromCart(deviceId) {
         headers: authHeaders(true),
         body: JSON.stringify({ device: deviceId }),
     });
+    if (!response.ok) throw new Error("Не удалось удалить устройство из корзины.");
     return response.json();
 }
 

@@ -143,6 +143,53 @@ h6 {
     opacity: 0.75;
 }
 
+.header-navbar .header-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    overflow: visible;
+    white-space: nowrap;
+}
+
+.header-action svg {
+    display: block;
+    flex-shrink: 0;
+}
+
+.header-cart-icon {
+    position: relative;
+}
+
+.header-cart-count {
+    position: absolute;
+    top: -0.65rem;
+    left: calc(100% - 0.65rem);
+    display: grid;
+    place-items: center;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding-inline: 0.2rem;
+    border-radius: var(--r-pill);
+    background-color: var(--accent-dark);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+@media (max-width: 767.98px) {
+    .header-navbar .header-action {
+        width: 44px;
+        padding-inline: 0;
+    }
+
+    .header-navbar .header-label {
+        display: none;
+    }
+}
+
 /* ================================================================
    BUTTONS
 ================================================================ */

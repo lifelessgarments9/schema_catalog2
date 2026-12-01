@@ -1,7 +1,16 @@
+from functools import partial
+
+from django.db import transaction
 from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 
 from .models import Device, Specification
+
+
+def _delete_unreferenced_device_file(storage, field_name, name, using):
+    if Device.objects.using(using).filter(**{field_name: name}).exists():
+        return
+    storage.delete(name)
 
 
 @receiver(post_save, sender=Device)
@@ -30,6 +39,26 @@ def on_device_save(sender, instance, created, **kwargs):
 
     finally:
         instance._updating_meta = False
+
+
+@receiver(post_delete, sender=Device)
+def delete_device_files(sender, instance, **kwargs):
+    using = kwargs.get("using")
+    for field_name in ("image", "documentation"):
+        field_file = getattr(instance, field_name)
+        if not field_file:
+            continue
+
+        transaction.on_commit(
+            partial(
+                _delete_unreferenced_device_file,
+                field_file.storage,
+                field_name,
+                field_file.name,
+                using,
+            ),
+            using=using,
+        )
 
 
 @receiver(post_save, sender=Specification)

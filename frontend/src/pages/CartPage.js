@@ -4,7 +4,7 @@ import { getCart, removeDeviceFromCart, createRentalRequest } from "../api";
 import Toast from "../components/Toast";
 import AccessErrorPage from "../components/AccessErrorPage";
 
-export default function CartPage() {
+export default function CartPage({ onCartChange }) {
     const navigate = useNavigate();
 
     const [devices, setDevices] = useState([]);
@@ -44,8 +44,13 @@ export default function CartPage() {
     }
 
     async function remove(id) {
-        await removeDeviceFromCart(id);
-        load();
+        try {
+            await removeDeviceFromCart(id);
+            onCartChange();
+            load();
+        } catch {
+            setToast({ message: "Не удалось удалить устройство из корзины." });
+        }
     }
 
     function update(index, field, value) {
@@ -83,6 +88,7 @@ export default function CartPage() {
             });
 
             if (result?.id) {
+                onCartChange();
                 setToast({message: "Заявка успешно отправлена"});
                 navigate("/");
             } else {

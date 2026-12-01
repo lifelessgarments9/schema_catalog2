@@ -29,9 +29,15 @@ function getStoredUser() {
 }
 
 function AppContent({ currentUser, handleLogin, handleLogout }) {
+  const [cartRevision, setCartRevision] = useState(0);
+
+  function handleCartChange() {
+    setCartRevision(revision => revision + 1);
+  }
+
   return (
     <>
-      <Header currentUser={currentUser} onLogout={handleLogout}/>
+      <Header key={currentUser?.id} currentUser={currentUser} cartRevision={cartRevision} />
 
         <Routes>
 
@@ -41,7 +47,7 @@ function AppContent({ currentUser, handleLogin, handleLogout }) {
 
           <Route path="/catalog/devices" element={<CatalogPage />} />
 
-          <Route path="/device/:id" element={<DevicePage currentUser={currentUser} />} />
+          <Route path="/device/:id" element={<DevicePage currentUser={currentUser} onCartChange={handleCartChange} />} />
 
           <Route path="/auth" element={<AuthPage onLogin={handleLogin} />} />
 
@@ -51,7 +57,7 @@ function AppContent({ currentUser, handleLogin, handleLogout }) {
 
           <Route path="/profile" element={<ProfilePage user={currentUser} onLogout={handleLogout} />} />
 
-          <Route path="/cart" element={<CartPage />} />
+          <Route path="/cart" element={<CartPage onCartChange={handleCartChange} />} />
 
           <Route path="/chats" element={<ChatsPage currentUser={currentUser} />} />
 

@@ -1,49 +1,107 @@
-import { useNavigate, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { getCart } from "../api";
 
-export default function Header({ currentUser }) {
-    const navigate = useNavigate();
+const iconPaths = {
+    home: "M3 10.5 12 3l9 7.5M5 9v12h14V9M9 21v-7h6v7",
+    cart: "M2 3h3l3 13h11l3-10H6M10 21h.01M18 21h.01",
+    requests: "M9 5H5v16h14V5h-4M9 3h6v4H9zM8 11h8M8 15h8",
+    assistant: "M4 8h16v11H4zM12 8V4M2 12v3m20-3v3M8 12h.01M16 12h.01M9 16h6",
+    profile: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2",
+    login: "M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5",
+};
+
+function HeaderIcon({ name }) {
+    return (
+        <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+        >
+            <path d={iconPaths[name]} />
+        </svg>
+    );
+}
+
+export default function Header({ currentUser, cartRevision }) {
+    const [cartCount, setCartCount] = useState(null);
+    const isSignedIn = Boolean(currentUser);
+
+    useEffect(() => {
+        if (!isSignedIn) return;
+
+        let ignore = false;
+        getCart()
+            .then(devices => {
+                if (!ignore && Array.isArray(devices)) setCartCount(devices.length);
+            })
+            .catch(error => {
+                if (!ignore) console.error("Ошибка загрузки счётчика корзины:", error);
+            });
+
+        return () => { ignore = true; };
+    }, [isSignedIn, cartRevision]);
+
+    const accountLabel = currentUser ? "Профиль" : "Войти";
 
     return (
-        <header className="header-navbar navbar border-0 py-3 shadow-sm">
-            <div className="container d-flex justify-content-between align-items-center flex-wrap gap-2">
-
-                <Link to="/" className="navbar-brand header-logo fw-bold mb-0 h4 text-decoration-none">
-                    Фаблаб
+        <header className="header-navbar navbar border-0 shadow-sm">
+            <div className="container d-flex justify-content-between align-items-center gap-2">
+                <Link
+                    to="/"
+                    className="navbar-brand header-logo header-action m-0 text-decoration-none"
+                    aria-label="Фаблаб"
+                >
+                    <HeaderIcon name="home" />
+                    <span className="header-label">Фаблаб</span>
                 </Link>
 
-                <div className="d-flex align-items-center justify-content-end flex-wrap gap-2">
+                <nav className="d-flex align-items-center gap-2" aria-label="Основная навигация">
                     {currentUser && (
-                        <Link to="/cart" className="btn btn-custom">
-                            Корзина
+                        <Link
+                            to="/cart"
+                            className="btn btn-custom header-action"
+                            aria-label="Корзина"
+                            aria-describedby="header-cart-status"
+                        >
+                            <span className="header-cart-icon">
+                                <HeaderIcon name="cart" />
+                                {cartCount !== null && (
+                                    <span className="header-cart-count" aria-hidden="true">{cartCount}</span>
+                                )}
+                            </span>
+                            <span className="header-label">Корзина</span>
+                            <span id="header-cart-status" className="visually-hidden" aria-live="polite">
+                                {cartCount !== null && `Позиций в корзине: ${cartCount}`}
+                            </span>
                         </Link>
                     )}
                     {currentUser?.is_staff && (
-                        <Link to="/requests" className="btn btn-custom">
-                            Заявки
+                        <Link to="/requests" className="btn btn-custom header-action" aria-label="Заявки">
+                            <HeaderIcon name="requests" />
+                            <span className="header-label">Заявки</span>
                         </Link>
                     )}
-
-                    <Link to="/chats" className="btn btn-custom">
-                        Ассистент
+                    <Link to="/chats" className="btn btn-custom header-action" aria-label="Ассистент">
+                        <HeaderIcon name="assistant" />
+                        <span className="header-label">Ассистент</span>
                     </Link>
-
-                    {currentUser ? (
-                        <button
-                            className="btn btn-custom rounded-pill px-4"
-                            onClick={() => navigate("/profile")}
-                        >
-                            Профиль
-                        </button>
-                    ) : (
-                        <button
-                            className="btn btn-custom rounded-pill px-4"
-                            onClick={() => navigate("/auth")}
-                        >
-                            Войти
-                        </button>
-                    )}
-                </div>
-
+                    <Link
+                        to={currentUser ? "/profile" : "/auth"}
+                        className="btn btn-custom header-action"
+                        aria-label={accountLabel}
+                    >
+                        <HeaderIcon name={currentUser ? "profile" : "login"} />
+                        <span className="header-label">{accountLabel}</span>
+                    </Link>
+                </nav>
             </div>
         </header>
     );
