@@ -43,7 +43,7 @@ export default function Header({ currentUser, cartRevision }) {
                 if (!ignore && Array.isArray(devices)) setCartCount(devices.length);
             })
             .catch(error => {
-                if (!ignore) console.error("Ошибка загрузки счётчика корзины:", error);
+                if (!ignore && error.status !== 401) console.error("Ошибка загрузки счётчика корзины:", error);
             });
 
         return () => { ignore = true; };

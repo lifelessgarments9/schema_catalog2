@@ -30,12 +30,12 @@ export default function CartPage({ onCartChange }) {
             setDevices(data.map(d => ({...d,quantity: 1,})));
 
         } catch (error) {
-            console.error("Ошибка загрузки корзины:", error);
             if (error.status === 401) {
                 setError({status: 401,message: "Для просмотра корзины необходимо авторизоваться."});
             } else if (error.status === 403) {
                 setError({status: 403,message: "У вас нет доступа к корзине."});
             } else {
+                console.error("Ошибка загрузки корзины:", error);
                 setError({status: 500,message: error.message || "Не удалось загрузить корзину."});
             }
         } finally {

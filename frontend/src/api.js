@@ -1,13 +1,89 @@
 export const API_BASE_URL = (process.env.REACT_APP_API_URL?.trim() || "").replace(/\/+$/, "");
 const API = API_BASE_URL;
+const jsonHeaders = { "Content-Type": "application/json" };
 
 // ─── helpers ───────────────────────────────────────────────────────────────
 
-function authHeaders(json = false) {
-    const token = localStorage.getItem("access");
-    const h = { Authorization: `Bearer ${token}` };
-    if (json) h["Content-Type"] = "application/json";
-    return h;
+export const SESSION_EXPIRED_EVENT = "fablab:session-expired";
+
+let pendingRefresh;
+
+export function clearSession() {
+    localStorage.removeItem("access");
+    localStorage.removeItem("refresh");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("ai_waiting_new");
+}
+
+function sessionExpired(access, refresh) {
+    if (access === localStorage.getItem("access") && refresh === localStorage.getItem("refresh")
+        && (access || refresh || localStorage.getItem("user"))) {
+        clearSession();
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
+
+    return Object.assign(new Error("Войдите в аккаунт, чтобы продолжить."), { status: 401 });
+}
+
+function refreshAccessToken(access, refresh) {
+    if (pendingRefresh?.refresh === refresh && pendingRefresh.access === access) {
+        return pendingRefresh.promise;
+    }
+
+    const request = { access, refresh };
+    request.promise = (async () => {
+        const response = await fetch(`${API}/accounts/token/refresh/`, {
+            method: "POST",
+            headers: jsonHeaders,
+            body: JSON.stringify({ refresh }),
+        });
+
+        if (refresh !== localStorage.getItem("refresh")) throw sessionExpired(access, refresh);
+        const currentAccess = localStorage.getItem("access");
+        if (currentAccess !== access) return currentAccess;
+        if (response.status === 401 || response.status === 400) throw sessionExpired(access, refresh);
+        if (!response.ok) throw new Error("Не удалось обновить сессию. Попробуйте ещё раз.");
+
+        const data = await response.json();
+        if (refresh !== localStorage.getItem("refresh")) throw sessionExpired(access, refresh);
+        if (localStorage.getItem("access") !== access) return localStorage.getItem("access");
+        if (typeof data.access !== "string" || !data.access) {
+            throw new Error("Сервер не вернул токен доступа.");
+        }
+        localStorage.setItem("access", data.access);
+        return data.access;
+    })().finally(() => {
+        if (pendingRefresh === request) pendingRefresh = undefined;
+    });
+
+    pendingRefresh = request;
+    return request.promise;
+}
+
+async function authFetch(url, options = {}) {
+    const access = localStorage.getItem("access");
+    const refresh = localStorage.getItem("refresh");
+    const send = token => fetch(url, {
+        ...options,
+        headers: { ...options.headers, Authorization: `Bearer ${token}` },
+    });
+
+    if (access) {
+        const response = await send(access);
+        if (response.status !== 401) return response;
+    }
+
+    if (!refresh || refresh !== localStorage.getItem("refresh")) throw sessionExpired(access, refresh);
+
+    const currentAccess = localStorage.getItem("access");
+    const renewedAccess = currentAccess && currentAccess !== access
+        ? currentAccess
+        : await refreshAccessToken(currentAccess, refresh);
+    if (!renewedAccess || refresh !== localStorage.getItem("refresh")) throw sessionExpired(renewedAccess, refresh);
+
+    const response = await send(renewedAccess);
+    if (response.status === 401) throw sessionExpired(renewedAccess, refresh);
+    return response;
 }
 
 // ─── catalog ───────────────────────────────────────────────────────────────
@@ -74,16 +150,15 @@ export async function getCategories() {
 }
 
 export async function addDevice(data) {
-    const response = await fetch(`${API}/catalog/devices/`, {
+    const response = await authFetch(`${API}/catalog/devices/`, {
         method: "POST",
-        headers: {Authorization: `Bearer ${localStorage.getItem("access")}`,},
         body: data,
     });
     return response.json();
 }
 
 export async function getCatalogStats() {
-    const response = await fetch(`${API}/catalog/stats/`, {headers: authHeaders()});
+    const response = await authFetch(`${API}/catalog/stats/`);
     return response.json();
 }
 
@@ -124,6 +199,14 @@ export async function login(data) {
     return response.json();
 }
 
+export async function getProfile() {
+    const response = await authFetch(`${API}/accounts/profile/`);
+    if (!response.ok) {
+        throw Object.assign(new Error("Не удалось загрузить профиль пользователя."), { status: response.status });
+    }
+    return response.json();
+}
+
 export async function logoutFromSSO() {
     const response = await fetch(`${API}/accounts/sso/logout/`, {
         method: "POST",
@@ -137,13 +220,17 @@ export async function logoutFromSSO() {
 // ─── cart ──────────────────────────────────────────────────────────────────
 
 export async function getCart() {
-    return fetch(`${API}/rental/cart/`, { headers: authHeaders() }).then(r => r.json());
+    const response = await authFetch(`${API}/rental/cart/`);
+    if (!response.ok) {
+        throw Object.assign(new Error("Не удалось загрузить корзину."), { status: response.status });
+    }
+    return response.json();
 }
 
 export async function addDeviceToCart(deviceId) {
-    const response = await fetch(`${API}/rental/cart/`, {
+    const response = await authFetch(`${API}/rental/cart/`, {
         method: "POST",
-        headers: authHeaders(true),
+        headers: jsonHeaders,
         body: JSON.stringify({ device: deviceId }),
     });
     if (!response.ok) throw new Error("Не удалось добавить устройство в корзину.");
@@ -151,9 +238,9 @@ export async function addDeviceToCart(deviceId) {
 }
 
 export async function removeDeviceFromCart(deviceId) {
-    const response = await fetch(`${API}/rental/cart/`, {
+    const response = await authFetch(`${API}/rental/cart/`, {
         method: "DELETE",
-        headers: authHeaders(true),
+        headers: jsonHeaders,
         body: JSON.stringify({ device: deviceId }),
     });
     if (!response.ok) throw new Error("Не удалось удалить устройство из корзины.");
@@ -163,9 +250,7 @@ export async function removeDeviceFromCart(deviceId) {
 // ─── rental requests ───────────────────────────────────────────────────────
 
 export async function getRentalRequests(page = 1, pageSize = 10) {
-    const response = await fetch(`${API}/rental/requests/?page=${page}&page_size=${pageSize}`, {
-        headers: authHeaders()
-    });
+    const response = await authFetch(`${API}/rental/requests/?page=${page}&page_size=${pageSize}`);
 
     const data = await response.json();
 
@@ -179,27 +264,22 @@ export async function getRentalRequests(page = 1, pageSize = 10) {
 }
 
 export async function getRentalRequest(id) {
-    return fetch(
-        `${API}/rental/requests/${id}/`,
-        {
-            headers: authHeaders(),
-        }
-    ).then(r => r.json());
+    return authFetch(`${API}/rental/requests/${id}/`).then(r => r.json());
 }
 
 export async function createRentalRequest(data) {
-    const response = await fetch(`${API}/rental/requests/`, {
+    const response = await authFetch(`${API}/rental/requests/`, {
         method: "POST",
-        headers: authHeaders(true),
+        headers: jsonHeaders,
         body: JSON.stringify(data),
     });
     return response.json();
 }
 
 export async function approveRentalRequest(id) {
-    const response = await fetch(`${API}/rental/requests/${id}/`, {
+    const response = await authFetch(`${API}/rental/requests/${id}/`, {
         method: "PATCH",
-        headers: authHeaders(true),
+        headers: jsonHeaders,
     });
     const data = await response.json();
     if (!response.ok) {
@@ -209,18 +289,17 @@ export async function approveRentalRequest(id) {
 }
 
 export async function deleteRentalRequest(id) {
-    const response = await fetch(`${API}/rental/requests/${id}/`, {
+    const response = await authFetch(`${API}/rental/requests/${id}/`, {
         method: "DELETE",
-        headers: authHeaders(),
     });
     if (response.status === 204) return null;
     return response.json();
 }
 
 export async function returnRentalRequest(id) {
-    const response = await fetch(`${API}/rental/requests/${id}/`, {
+    const response = await authFetch(`${API}/rental/requests/${id}/`, {
         method: "PUT",
-        headers: authHeaders(true),
+        headers: jsonHeaders,
     });
 
     const data = await response.json();
@@ -232,12 +311,7 @@ export async function returnRentalRequest(id) {
 }
 
 export async function getRentalRequestPdf(id) {
-    const response = await fetch(
-        `${API}/rental/requests/${id}/pdf/`,
-        {
-            headers: authHeaders()
-        }
-    );
+    const response = await authFetch(`${API}/rental/requests/${id}/pdf/`);
 
     if (!response.ok) {
         let data;
@@ -257,12 +331,8 @@ export async function getRentalRequestPdf(id) {
 
 //ai
 export async function getChats() {
-    const token = localStorage.getItem("access");
-    if (!token) return [];
     try {
-        const response = await fetch(`${API}/ai/chats/`, {
-            headers: authHeaders()
-        });
+        const response = await authFetch(`${API}/ai/chats/`);
         const data = await response.json();
         return Array.isArray(data) ? data : [];
     } catch {
@@ -271,18 +341,16 @@ export async function getChats() {
 }
 
 export async function getChat(id) {
-    return fetch(`${API}/ai/chats/${id}/`, {
-        headers: authHeaders()
-    }).then(r => r.json());
+    return authFetch(`${API}/ai/chats/${id}/`).then(r => r.json());
 }
 
 
 export async function askAI(message, chatId = null) {
     const body = { message };
     if (chatId) body.chat_id = chatId;
-    const response = await fetch(`${API}/ai/chat/`, {
+    const response = await authFetch(`${API}/ai/chat/`, {
         method: "POST",
-        headers: authHeaders(true),
+        headers: jsonHeaders,
         body: JSON.stringify(body)
     });
 
@@ -296,15 +364,13 @@ export async function askAI(message, chatId = null) {
 }
 
 export async function deleteChat(id) {
-    await fetch(`${API}/ai/chats/${id}/`, {
+    await authFetch(`${API}/ai/chats/${id}/`, {
         method: "DELETE",
-        headers: authHeaders()
     });
 }
 
 export async function deleteMessage(id) {
-    await fetch(`${API}/ai/messages/${id}/`, {
+    await authFetch(`${API}/ai/messages/${id}/`, {
         method: "DELETE",
-        headers: authHeaders()
     });
 }

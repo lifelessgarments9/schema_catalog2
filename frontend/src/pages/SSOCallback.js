@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { API_BASE_URL } from "../api";
+import { API_BASE_URL, clearSession, getProfile } from "../api";
 
 export default function SSOCallback({ onLogin }) {
     const navigate = useNavigate();
@@ -19,9 +19,7 @@ export default function SSOCallback({ onLogin }) {
         window.history.replaceState(null, "", window.location.pathname);
 
         const fail = (message) => {
-            localStorage.removeItem("access");
-            localStorage.removeItem("refresh");
-            localStorage.removeItem("user");
+            clearSession();
             setError(message);
             setStatus("error");
         };
@@ -58,19 +56,7 @@ export default function SSOCallback({ onLogin }) {
                 localStorage.setItem("access", access);
                 localStorage.setItem("refresh", refresh);
 
-                return fetch(`${API_BASE_URL}/accounts/profile/`, {
-                    headers: {
-                        Authorization: `Bearer ${access}`,
-                    },
-                    credentials: "same-origin",
-                });
-            })
-            .then(async (response) => {
-                if (!response.ok) {
-                    throw new Error("Не удалось загрузить профиль пользователя.");
-                }
-
-                return response.json();
+                return getProfile();
             })
             .then((user) => {
                 localStorage.setItem("user", JSON.stringify(user));

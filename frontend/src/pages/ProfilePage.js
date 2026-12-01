@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getRentalRequests, logoutFromSSO } from "../api";
+import { getRentalRequests } from "../api";
 import { useNavigate } from "react-router-dom";
 import { ReactComponent as DeviceIcon } from "../assets/device.svg";
 import { Link } from "react-router-dom";
@@ -9,16 +9,7 @@ export default function ProfilePage({ user, onLogout }) {
     const [requests, setRequests] = useState([]);
     const [requestsLoading, setRequestsLoading] = useState(true);
 
-    const handleLogout = async () => {
-        try {
-            await logoutFromSSO();
-        } catch (error) {
-            console.error("Ошибка завершения сессии SSO:", error);
-        }
-
-        localStorage.removeItem("access");
-        localStorage.removeItem("refresh");
-        localStorage.removeItem("user");
+    const handleLogout = () => {
         onLogout();
         navigate("/");
     };
@@ -33,7 +24,7 @@ export default function ProfilePage({ user, onLogout }) {
             const data = await getRentalRequests(1, 10);
             setRequests(data.results || []);
         } catch (error) {
-            console.error("Ошибка загрузки заявок:", error);
+            if (error.status !== 401) console.error("Ошибка загрузки заявок:", error);
         } finally {
             setRequestsLoading(false);
         }
