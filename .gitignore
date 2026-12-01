@@ -28,6 +28,9 @@ htmlcov/
 *.sqlite3
 db.sqlite3
 static/
+!backend/app/catalog/static/
+!backend/app/catalog/static/catalog/
+!backend/app/catalog/static/catalog/**
 
 **/media/*
 !**/media/.gitkeep
