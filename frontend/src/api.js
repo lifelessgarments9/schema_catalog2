@@ -358,6 +358,7 @@ export async function askAI(message, chatId = null) {
     if (!response.ok) {
         const error = new Error(data.detail || "Request failed");
         error.status = response.status;
+        error.chatDeleted = data.chat_deleted === true;
         throw error;
     }
     return data;

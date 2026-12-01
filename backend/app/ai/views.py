@@ -30,7 +30,10 @@ class AskView(APIView):
         except PermissionError as e:
             return Response({"detail": str(e)},status=status.HTTP_429_TOO_MANY_REQUESTS)
         except ChatService.AIProviderError as e:
-            return Response ({'detail':str(e)},status=status.HTTP_503_SERVICE_UNAVAILABLE)
+            return Response(
+                {"detail": str(e), "chat_deleted": e.chat_deleted},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
 class ChatListCreateView(APIView):
     permission_classes = [IsAuthenticated]

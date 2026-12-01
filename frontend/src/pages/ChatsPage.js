@@ -6,7 +6,6 @@ import {
     getChat,
     askAI,
     deleteChat,
-    deleteMessage
 } from "../api";
 
 import ChatSidebar from "../components/ai/ChatSidebar";
@@ -31,6 +30,11 @@ export default function ChatsPage({ currentUser }) {
     const [toast, setToast] = useState(null);
 
     const chatMessagesRef = useRef(null);
+    const activeChat = useRef(id);
+
+    useEffect(() => {
+        activeChat.current = id;
+    }, [id]);
 
     useEffect(() => {
         if (currentUser)
@@ -125,15 +129,9 @@ export default function ChatsPage({ currentUser }) {
                     prev.filter(message => !message.temporary)
                 );
             }
-            if (id && error.messageId) {
-                try {
-                    await deleteMessage(error.messageId);
-                } catch (deleteError) {
-                    console.error(
-                        "Не удалось удалить сообщение:",
-                        deleteError
-                    );
-                }
+            if (id && error.chatDeleted) {
+                setChats(prev => prev.filter(chat => chat.id !== id));
+                if (activeChat.current === id) navigate("/chats", { replace: true });
             }
 
             if (error.status === 429) {

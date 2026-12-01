@@ -1,3 +1,4 @@
+import logging
 from django.utils import timezone
 from datetime import timedelta
 from django.db import transaction
@@ -10,12 +11,17 @@ from app.ai.models import Chat, ChatMessage
 from django.shortcuts import get_object_or_404
 from app.ai.prompts import SERVICE_CONTEXT
 
+logger = logging.getLogger(__name__)
 
 class ChatService:
     class AIProviderError(Exception):
-        """ """
+        def __init__(self, *, chat_deleted: bool):
+            super().__init__("AI provider error, try again later")
+            self.chat_deleted = chat_deleted
+
     def get_or_create_chat(self, user, chat_id: int | None, title: str = "") -> Chat:
-        if chat_id: return get_object_or_404(Chat,pk=chat_id,user=user)
+        if chat_id:
+            return get_object_or_404(Chat.objects.select_for_update(), pk=chat_id, user=user)
         return Chat.objects.create(user=user, title=title)
 
     def chat(self, user, message: str, chat_id: int | None = None) -> dict:
@@ -32,20 +38,18 @@ class ChatService:
 
         title = message[:30]
         if len(message) > 30: title += "..."
-        chat = self.get_or_create_chat(user, chat_id, title=title)
-
-        history = (ChatMessage.objects.filter(chat=chat).order_by("-created_at")[:1])
-        #history = list(reversed(history))
-        messages = [{"role": "user" if msg.role == "user" else "assistant","content": msg.content,} for msg in history]
-
-        user_message = ChatMessage.objects.create(chat=chat, role="user", content=message)
-        chat.save()
+        with transaction.atomic():
+            chat = self.get_or_create_chat(user, chat_id, title=title)
+            history = chat.messages.order_by("-created_at")[:1]
+            messages = [
+                {"role": "user" if msg.role == "user" else "assistant", "content": msg.content}
+                for msg in history
+            ]
+            user_message = chat.messages.create(role="user", content=message)
 
         try:
             query_embedding = EmbeddingService.create(message)
             analysis = QueryAnalyzer().analyze(query_embedding)
-
-            print(f"analysis: {analysis}")
 
             if analysis["domain"] == "catalog":
                 scored_devices = DeviceSearcher().search(query_embedding)
@@ -58,22 +62,33 @@ class ChatService:
                 context = ""
 
             answer = Generator().generate(message, context, messages)
-        except Exception as e:
-            user_message.delete()
-            raise ChatService.AIProviderError("AI provider error, try again later") from e
+            if not answer or not answer.strip():
+                raise ValueError("Empty assistant response")
 
-        sources = [{"id": device.pk, "name": device.name} for device, _score in scored_devices]
+            sources = [{"id": device.pk, "name": device.name} for device, _score in scored_devices]
 
-        with transaction.atomic():
-            assistant_message = ChatMessage.objects.create(chat=chat, role="assistant", content=answer, sources=sources)
-            chat.save()
+            with transaction.atomic():
+                assistant_message = chat.messages.create(role="assistant", content=answer, sources=sources)
+                chat.save(update_fields=["updated_at"])
 
-            if analysis["domain"] == "general":
-                locked_user = type(user).objects.select_for_update().get(pk=user.pk)
-                locked_user.ai_requests -= 1
-                if locked_user.ai_requests == 0:
-                    locked_user.ai_restore_at = now + timedelta(hours=24)
-                locked_user.save(update_fields=["ai_requests", "ai_restore_at"])
+                if analysis["domain"] == "general":
+                    locked_user = type(user).objects.select_for_update().get(pk=user.pk)
+                    locked_user.ai_requests -= 1
+                    if locked_user.ai_requests == 0:
+                        locked_user.ai_restore_at = now + timedelta(hours=24)
+                    locked_user.save(update_fields=["ai_requests", "ai_restore_at"])
+        except Exception as error:
+            logger.warning(
+                "Assistant request failed: %s (HTTP %s, request_id=%s)",
+                type(error).__name__, getattr(error, "status_code", None), getattr(error, "request_id", None),
+            )
+            with transaction.atomic():
+                failed_chat = Chat.objects.select_for_update().filter(pk=chat.pk).first()
+                user_message.delete()
+                chat_deleted = failed_chat is None or not failed_chat.messages.exists()
+                if failed_chat and chat_deleted:
+                    failed_chat.delete()
+            raise ChatService.AIProviderError(chat_deleted=chat_deleted) from error
 
         return {
             "chat_id": chat.pk,

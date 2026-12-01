@@ -30,11 +30,6 @@ class Generator:
             }
         )
 
-        print(
-            f"Запрос: model={settings.AI_MODEL}\n"
-            f"messages={messages}"
-        )
-
         response = self.client.chat.completions.create(
             model=settings.AI_MODEL,
             messages=messages,
