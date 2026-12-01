@@ -1,7 +1,7 @@
 from functools import partial
 
 from django.db import transaction
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import pre_save, post_save, post_delete
 from django.dispatch import receiver
 
 from .models import Device, Specification
@@ -13,32 +13,53 @@ def _delete_unreferenced_device_file(storage, field_name, name, using):
     storage.delete(name)
 
 
+@receiver(pre_save, sender=Device)
+def detect_device_changes(sender, instance, using, update_fields, raw, **kwargs):
+    instance._rebuild_metadata = False
+    instance._clear_document_text = False
+    if raw or instance.pk is None:
+        return
+
+    fields = [
+        field.attname
+        for field in sender._meta.concrete_fields
+        if not field.primary_key
+        and field.name not in {"image", "embedding"}
+        and (update_fields is None or field.name in update_fields or field.attname in update_fields)
+    ]
+    if not fields:
+        return
+
+    previous = sender.objects.using(using).filter(pk=instance.pk).values(*fields).first()
+    if previous is None:
+        return
+
+    documentation_changed = False
+    if "documentation" in previous:
+        documentation = instance.documentation
+        documentation_changed = (
+            str(documentation) != (previous.pop("documentation") or "")
+            or bool(documentation and not documentation._committed)
+        )
+        instance._clear_document_text = documentation_changed and not documentation
+
+    instance._rebuild_metadata = documentation_changed or any(
+        getattr(instance, field) != value for field, value in previous.items()
+    )
+
+
 @receiver(post_save, sender=Device)
-def on_device_save(sender, instance, created, **kwargs):
-    if getattr(instance, '_updating_meta', False):
+def on_device_save(sender, instance, created, using, update_fields, raw, **kwargs):
+    if raw or not (created or instance._rebuild_metadata):
         return
 
     from .services import CatalogService
 
-    instance._updating_meta = True
-    try:
-
-        updated_fields = kwargs.get('update_fields')
-        if updated_fields and not {'documentation', 'doc_text', 'name', 'description', 'specifications'}.intersection(
-                updated_fields):
-            return
-
-        has_changes = False
-
-        if instance.documentation and not instance.doc_text:
-            CatalogService.store_doc_text(instance)
-            has_changes = True
-
-        if created or has_changes or not instance.embedding:
-            CatalogService.store_embedding(instance)
-
-    finally:
-        instance._updating_meta = False
+    # A partial save can leave unrelated in-memory changes that must not enter the embedding.
+    device = instance if update_fields is None else sender.objects.using(using).get(pk=instance.pk)
+    CatalogService.rebuild_metadata(device, using=using, clear_doc_text=instance._clear_document_text)
+    instance.doc_text = device.doc_text
+    instance.embedding = device.embedding
 
 
 @receiver(post_delete, sender=Device)

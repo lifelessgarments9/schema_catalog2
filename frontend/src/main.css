@@ -158,6 +158,45 @@ h6 {
     flex-shrink: 0;
 }
 
+.header-brand-icon {
+    overflow: visible;
+    pointer-events: none;
+}
+
+.header-brand-stack {
+    transform-origin: 12px 12px;
+    animation: header-brand-zoom 1.55s var(--ease-out);
+}
+
+.header-brand-extra-layer {
+    opacity: 0;
+    animation:
+        header-brand-layer-enter 145ms var(--ease-out) var(--layer-enter-delay) both,
+        header-brand-layer-exit 110ms ease-in var(--layer-exit-delay) forwards;
+}
+
+@keyframes header-brand-zoom {
+    0%, 100% { transform: scale(1); }
+    16%, 84% { transform: scale(1.16); }
+}
+
+@keyframes header-brand-layer-enter {
+    from { opacity: 0; transform: translateY(-2.8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes header-brand-layer-exit {
+    from { opacity: 1; transform: translate(0, 0); }
+    to { opacity: 0; transform: translate(17px, 2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header-brand-stack,
+    .header-brand-extra-layer {
+        animation: none;
+    }
+}
+
 .header-cart-icon {
     position: relative;
 }

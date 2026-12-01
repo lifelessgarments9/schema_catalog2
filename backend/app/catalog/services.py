@@ -1,4 +1,5 @@
 from django.core.cache import cache
+from django.db import transaction
 
 from app.catalog.models import Device, Category
 from app.catalog.parser import DocumentParser
@@ -48,7 +49,6 @@ class CatalogService:
     @staticmethod
     def update(pk: int, data: dict) -> Device:
         device = Device.objects.get(pk=pk)
-        old_text = device.get_embedding_text()
         for key, value in data.items():
             setattr(device, key, value)
         device.save()
@@ -61,15 +61,15 @@ class CatalogService:
         cache.delete(CACHE_KEY)
 
     @staticmethod
-    def store_doc_text(device: Device) -> None:
-        text = DocumentParser.parse(device.documentation.path)
-        Device.objects.filter(pk=device.pk).update(doc_text=text)
-        device.doc_text = text
+    def rebuild_metadata(device: Device, *, using: str, clear_doc_text: bool = False) -> None:
+        if device.documentation:
+            device.doc_text = DocumentParser.parse(device.documentation.path)
+        elif clear_doc_text:
+            device.doc_text = ""
 
-    @staticmethod
-    def store_embedding(device: Device):
-        embedding = EmbeddingService.create_for_device(device)
-        if not embedding:
-            return
-        Device.objects.filter(pk=device.pk).update(embedding=embedding)
-        device.embedding = embedding
+        device.embedding = EmbeddingService.create_for_device(device)
+        Device.objects.using(using).filter(pk=device.pk).update(
+            doc_text=device.doc_text,
+            embedding=device.embedding,
+        )
+        transaction.on_commit(lambda: cache.delete(CACHE_KEY), using=using)

@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, router, transaction
 from django.db.models import F
 
 
@@ -55,4 +55,6 @@ class Device(models.Model):
     def save(self, *args, **kwargs):
         self.quantity = self.quantity_storage + self.quantity_rented
         self.is_available = self.quantity_storage > 0
-        super().save(*args, **kwargs)
+        using = args[2] if len(args) > 2 else kwargs.get("using")
+        with transaction.atomic(using=using or router.db_for_write(type(self), instance=self)):
+            super().save(*args, **kwargs)

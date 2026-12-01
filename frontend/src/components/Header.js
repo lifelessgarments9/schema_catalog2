@@ -3,13 +3,57 @@ import { Link } from "react-router-dom";
 import { getCart } from "../api";
 
 const iconPaths = {
-    home: "M3 10.5 12 3l9 7.5M5 9v12h14V9M9 21v-7h6v7",
     cart: "M2 3h3l3 13h11l3-10H6M10 21h.01M18 21h.01",
     requests: "M9 5H5v16h14V5h-4M9 3h6v4H9zM8 11h8M8 15h8",
     assistant: "M4 8h16v11H4zM12 8V4M2 12v3m20-3v3M8 12h.01M16 12h.01M9 16h6",
     profile: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2",
     login: "M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5",
 };
+
+const baseLayerCount = 5;
+const extraLayerCount = 5;
+const lowerLayers = Array.from({ length: baseLayerCount + extraLayerCount - 1 }, (_, index) => index + 1);
+
+function FablabLogo() {
+    return (
+        <svg
+            className="header-brand-icon"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            focusable="false"
+        >
+            <g className="header-brand-stack">
+                <path d="M3.5 6.25 12 2.75l8.5 3.5L12 9.75Z" />
+                {lowerLayers.map(layer => {
+                    const extraIndex = layer - baseLayerCount;
+                    return (
+                        <g key={layer} transform={`translate(0 ${layer * 2.8})`}>
+                            {extraIndex < 0 ? (
+                                <path d="M3.5 6.25 12 9.75l8.5-3.5" />
+                            ) : (
+                                <path
+                                    className="header-brand-extra-layer"
+                                    d="M3.5 6.25 12 9.75l8.5-3.5"
+                                    style={{
+                                        "--layer-enter-delay": `${220 + extraIndex * 50}ms`,
+                                        "--layer-exit-delay": `${720 + (extraLayerCount - 1 - extraIndex) * 112}ms`,
+                                    }}
+                                />
+                            )}
+                        </g>
+                    );
+                })}
+            </g>
+        </svg>
+    );
+}
 
 function HeaderIcon({ name }) {
     return (
@@ -32,6 +76,7 @@ function HeaderIcon({ name }) {
 
 export default function Header({ currentUser, cartRevision }) {
     const [cartCount, setCartCount] = useState(null);
+    const [logoAnimation, setLogoAnimation] = useState(0);
     const isSignedIn = Boolean(currentUser);
 
     useEffect(() => {
@@ -58,8 +103,9 @@ export default function Header({ currentUser, cartRevision }) {
                     to="/"
                     className="navbar-brand header-logo header-action m-0 text-decoration-none"
                     aria-label="Фаблаб"
+                    onClick={() => setLogoAnimation(animation => animation + 1)}
                 >
-                    <HeaderIcon name="home" />
+                    <FablabLogo key={logoAnimation} />
                     <span className="header-label">Фаблаб</span>
                 </Link>
 

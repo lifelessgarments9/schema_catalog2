@@ -126,12 +126,12 @@ export default function DevicePage({ currentUser, onCartChange }) {
 
                                         <div className="row g-0 text-center border-top">
                                             <div className="col-4 py-3 border-end">
-                                                <span className="fw-semibold text-success">
+                                                <span className="fw-semibold">
                                                     {device.quantity_storage} шт.
                                                 </span>
                                             </div>
                                             <div className="col-4 py-3 border-end">
-                                                <span className="fw-semibold text-warning">
+                                                <span className="fw-semibold">
                                                     {device.quantity_rented} шт.
                                                 </span>
                                             </div>
@@ -143,7 +143,7 @@ export default function DevicePage({ currentUser, onCartChange }) {
                                         </div>
                                     </div>
                                 </>
-                            )}
+                            )} 
                             {device.documentation && (
                                 <a
                                     href={device.documentation}
