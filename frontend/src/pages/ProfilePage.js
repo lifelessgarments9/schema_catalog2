@@ -86,8 +86,8 @@ export default function ProfilePage({ user, onLogout }) {
                         </div>
                     </div>
                 </div>
-
-                <div className="row justify-content-center">
+                
+                <div className="row justify-content-center mt-5">
                     <div className="col-12 col-lg-10">
                         <h2 className="section-title mb-4 text-center">
                             История заявок

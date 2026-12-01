@@ -19,3 +19,4 @@ in root folder:
 9. cd \frontend
 10. npm install
 11. npm start
+
