@@ -22,17 +22,10 @@ class PdfService:
 
     font_paths = [
         (
-            r"C:\Windows\Fonts\times.ttf",
-            r"C:\Windows\Fonts\timesbd.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
         ),
-        (
-            "/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman.ttf",
-            "/usr/share/fonts/truetype/msttcorefonts/Times_New_Roman_Bold.ttf",
-        ),
-        (
-            "/usr/share/fonts/truetype/msttcorefonts/times.ttf",
-            "/usr/share/fonts/truetype/msttcorefonts/timesbd.ttf",
-        ),
+        (r"C:\Windows\Fonts\times.ttf", r"C:\Windows\Fonts\timesbd.ttf"),
     ]
 
     @classmethod
@@ -43,18 +36,18 @@ class PdfService:
         for regular, bold in cls.font_paths:
             if os.path.exists(regular) and os.path.exists(bold):
                 pdfmetrics.registerFont(
-                    TTFont("TimesNewRoman", regular)
+                    TTFont("PdfSerif", regular)
                 )
                 pdfmetrics.registerFont(
-                    TTFont("TimesNewRoman-Bold", bold)
+                    TTFont("PdfSerif-Bold", bold)
                 )
 
                 cls._registered = True
                 return
 
         raise RuntimeError(
-            "Не найден Times New Roman. "
-            "Проверьте наличие times.ttf и timesbd.ttf."
+            "Не найден Liberation Serif. "
+            "Проверьте установку пакета fonts-liberation."
         )
 
     @classmethod
@@ -77,7 +70,7 @@ class PdfService:
         title_style = ParagraphStyle(
             "Title",
             parent=styles["Normal"],
-            fontName="TimesNewRoman-Bold",
+            fontName="PdfSerif-Bold",
             fontSize=16,
             leading=20,
             alignment=TA_CENTER,
@@ -87,7 +80,7 @@ class PdfService:
         normal_style = ParagraphStyle(
             "NormalCustom",
             parent=styles["Normal"],
-            fontName="TimesNewRoman",
+            fontName="PdfSerif",
             fontSize=11,
             leading=14,
             alignment=TA_LEFT,
@@ -96,7 +89,7 @@ class PdfService:
         bold_style = ParagraphStyle(
             "BoldCustom",
             parent=normal_style,
-            fontName="TimesNewRoman-Bold",
+            fontName="PdfSerif-Bold",
         )
 
         small_style = ParagraphStyle(
