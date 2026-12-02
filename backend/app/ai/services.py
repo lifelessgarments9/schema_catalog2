@@ -50,6 +50,13 @@ class ChatService:
         try:
             query_embedding = EmbeddingService.create(message)
             analysis = QueryAnalyzer().analyze(query_embedding)
+            logger.info(
+                "AI query analysis: chat_id=%s domain=%s score=%s details=%s",
+                chat.pk,
+                analysis["domain"],
+                analysis["score"],
+                analysis["details"],
+            )
 
             if analysis["domain"] == "catalog":
                 scored_devices = DeviceSearcher().search(query_embedding)
@@ -61,6 +68,7 @@ class ChatService:
                 scored_devices = []
                 context = ""
 
+            logger.info("AI context: chat_id=%s\n%s", chat.pk, context)
             answer = Generator().generate(message, context, messages)
             if not answer or not answer.strip():
                 raise ValueError("Empty assistant response")
