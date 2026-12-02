@@ -20,6 +20,9 @@ reportlab>=4.0
 # HTTP Requests (SSO OAuth2 and AI)
 requests>=2.31
 
+# HTML parsing for the inventory import
+lxml>=6,<7
+
 # Files & Images
 Pillow==12.3.0
 pypdf==6.14.2

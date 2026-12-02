@@ -1,5 +1,6 @@
 from functools import partial
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models.signals import pre_save, post_save, post_delete
 from django.dispatch import receiver
@@ -11,6 +12,14 @@ def _delete_unreferenced_device_file(storage, field_name, name, using):
     if Device.objects.using(using).filter(**{field_name: name}).exists():
         return
     storage.delete(name)
+
+
+@receiver(post_save, sender=Device)
+@receiver(post_delete, sender=Device)
+def invalidate_device_list_cache(sender, using, **kwargs):
+    from .services import CACHE_KEY
+
+    transaction.on_commit(partial(cache.delete, CACHE_KEY), using=using)
 
 
 @receiver(pre_save, sender=Device)
