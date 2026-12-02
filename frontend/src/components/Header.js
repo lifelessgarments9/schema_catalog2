@@ -11,7 +11,7 @@ const iconPaths = {
 };
 
 const baseLayerCount = 5;
-const extraLayerCount = 5;
+const extraLayerCount = 4;
 const lowerLayers = Array.from({ length: baseLayerCount + extraLayerCount - 1 }, (_, index) => index + 1);
 
 function FablabLogo() {
