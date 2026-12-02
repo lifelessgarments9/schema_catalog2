@@ -58,9 +58,30 @@ export default function ProfilePage({ user, onLogout }) {
                                     />
                                 ) : (
                                     <div
-                                        className="rounded-circle bg-light d-flex align-items-center justify-content-center mx-auto"
-                                        style={{ width: 100, height: 100, fontSize: "2rem" }}
+                                        className="rounded-circle d-flex align-items-center justify-content-center mx-auto"
+                                        style={{
+                                            width: 100,
+                                            height: 100,
+                                            backgroundColor: "var(--accent-pale)",
+                                            color: "var(--accent-text)",
+                                        }}
                                     >
+                                        <svg
+                                            width="56"
+                                            height="56"
+                                            viewBox="0 0 48 48"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.8"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            role="img"
+                                            aria-label="Аватар в виде микросхемы"
+                                        >
+                                            <rect x="14" y="14" width="20" height="20" rx="3" />
+                                            <rect x="20" y="20" width="8" height="8" rx="1" />
+                                            <path d="M19 8v6m10-6v6M19 34v6m10-6v6M8 19h6m-6 10h6m20-10h6m-6 10h6" />
+                                        </svg>
                                     </div>
                                 )}
                             </div>

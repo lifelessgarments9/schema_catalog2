@@ -1354,12 +1354,13 @@ a:hover .pdf-icon {
 
 .chat-message-row {
     width: 100%;
+    display: flex;
 }
 
 .chat-message-row.user {
-    text-align: right;
+    justify-content: flex-end;
 }
 
 .chat-message-row.assistant {
-    text-align: left;
+    justify-content: flex-start;
 }
