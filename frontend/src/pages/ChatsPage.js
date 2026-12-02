@@ -25,16 +25,26 @@ export default function ChatsPage({ currentUser }) {
     const [showLogin, setShowLogin] = useState(false);
     const [loading, setLoading] = useState(false);
     const [waitingMessage, setWaitingMessage] = useState("");
+    const [loadedChatId, setLoadedChatId] = useState(null);
+    const [hasSent, setHasSent] = useState(false);
+    const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const [modal, setModal] = useState(null);
     const [toast, setToast] = useState(null);
 
     const chatMessagesRef = useRef(null);
     const activeChat = useRef(id);
+    const sidebarToggleRef = useRef(null);
+    const sidebarCloseRef = useRef(null);
 
     useEffect(() => {
         activeChat.current = id;
+        setHasSent(false);
     }, [id]);
+
+    useEffect(() => {
+        if (sidebarOpen) sidebarCloseRef.current?.focus();
+    }, [sidebarOpen]);
 
     useEffect(() => {
         if (currentUser)
@@ -42,9 +52,23 @@ export default function ChatsPage({ currentUser }) {
     }, [currentUser]);
 
     useEffect(() => {
-        if(!currentUser) return;
-        if (id) loadMessages();
-        else setMessages([]);
+        setMessages([]);
+        setLoadedChatId(null);
+        if (!id || !currentUser) return;
+
+        let ignore = false;
+        getChat(id).then(data => {
+            if (ignore) return;
+            if (!Array.isArray(data)) {
+                console.error("Ошибка загрузки сообщений:", data);
+                return;
+            }
+            setMessages(data);
+            setLoadedChatId(id);
+        }).catch(error => {
+            if (!ignore) console.error("Ошибка загрузки сообщений:", error);
+        });
+        return () => { ignore = true; };
     }, [id, currentUser]);
 
     useEffect(() => {
@@ -76,20 +100,10 @@ export default function ChatsPage({ currentUser }) {
         setChats(await getChats());
     }
 
-    async function loadMessages() {
-        try {
-            const data = await getChat(id);
-            if (!Array.isArray(data)) {
-                console.error("Ошибка загрузки сообщений:", data);
-                setMessages([]);
-                setLoading(false);
-                return;
-            }
-            setMessages(data);
-        } catch (error) {
-            console.error("Ошибка загрузки сообщений:", error);
-            setMessages([]);
-        }
+    function closeSidebar() {
+        if (!sidebarOpen) return;
+        setSidebarOpen(false);
+        sidebarToggleRef.current?.focus();
     }
 
     async function send(message) {
@@ -98,6 +112,7 @@ export default function ChatsPage({ currentUser }) {
             return;
         }
         if (loading) return;
+        setHasSent(true);
         setLoading(true);
         if (!id) {
             setWaitingMessage(message);
@@ -112,19 +127,19 @@ export default function ChatsPage({ currentUser }) {
                 sessionStorage.removeItem("ai_waiting_new");
                 setWaitingMessage("");
                 await loadChats();
-                navigate(`/chats/${result.chat_id}`, { replace: true });
-                return;
+                if (activeChat.current === id) navigate(`/chats/${result.chat_id}`, { replace: true });
+            } else if (activeChat.current === id) {
+                setMessages(prev => [
+                    ...prev.filter(message => !message.temporary),
+                    ...result.messages
+                ]);
             }
-            setMessages(prev => [
-                ...prev.filter(message => !message.temporary),
-                ...result.messages
-            ]);
         } catch (error) {
             if(!id){
                 sessionStorage.removeItem("ai_waiting_new");
                 setWaitingMessage("");
             }
-            else {
+            else if (activeChat.current === id) {
                 setMessages(prev =>
                     prev.filter(message => !message.temporary)
                 );
@@ -162,20 +177,57 @@ export default function ChatsPage({ currentUser }) {
         });
     }
 
+    const visibleMessages = id ? messages : (
+        waitingMessage ? [{ id: "pending", role: "user", content: waitingMessage }] : []
+    );
+    const showIntro = !loading && visibleMessages.length === 0 && (!id || loadedChatId === id);
+    const centerComposer = showIntro && !hasSent;
+
     return(
-        <div className="container-fluid p-0">
+        <div className="container-fluid p-0" onKeyDown={event => {
+            if (event.key === "Escape") closeSidebar();
+        }}>
             <div className="row g-0 chat-container">
                 <ChatSidebar
                     chats={chats}
                     current={id}
-                    onDelete={remove}/>
-                <div className="col">
-                    <div className="chat-messages custom-scroll" ref={chatMessagesRef}>
-                        {id ? <ChatWindow messages={messages} loading={loading}/>
-                            : <EmptyChat loading={loading} message={waitingMessage}/>}
-                    </div>
-                    <div className="chat-input p-3">
-                        <ChatInput centered={!id} onSend={send} disabled={loading}/>
+                    open={sidebarOpen}
+                    onClose={closeSidebar}
+                    closeButtonRef={sidebarCloseRef}
+                    onDelete={chatId => {
+                        closeSidebar();
+                        remove(chatId);
+                    }}
+                />
+                {sidebarOpen && (
+                    <div className="chat-sidebar-backdrop" onClick={closeSidebar} aria-hidden="true" />
+                )}
+                <div className="col chat-main">
+                    <button
+                        ref={sidebarToggleRef}
+                        className="btn btn-custom chat-sidebar-toggle"
+                        type="button"
+                        aria-label="Открыть историю чатов"
+                        aria-controls="chat-history"
+                        aria-expanded={sidebarOpen}
+                        onClick={() => setSidebarOpen(true)}
+                    >
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="M9 5v14M6 9h.01M6 12h.01M6 15h.01" />
+                        </svg>
+                    </button>
+                    <div className={`chat-content${centerComposer ? " chat-content-centered" : ""}`}>
+                        <div
+                            className={`chat-messages custom-scroll${showIntro ? " chat-messages-empty" : ""}`}
+                            ref={chatMessagesRef}
+                        >
+                            {showIntro ? <EmptyChat /> : <ChatWindow messages={visibleMessages} loading={loading} />}
+                        </div>
+                        <div className="chat-input">
+                            <ChatInput onSend={send} disabled={loading} />
+                        </div>
                     </div>
                 </div>
             </div>

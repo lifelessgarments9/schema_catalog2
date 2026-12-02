@@ -1,31 +1,26 @@
-import ChatMessage from "./ChatMessage";
-
-export default function EmptyChat({ loading, message }) {
+export default function EmptyChat() {
     return (
-        <div className="flex-grow-1 d-flex flex-column">
-            {!message && !loading && (
-                <div className="flex-grow-1 d-flex justify-content-center align-items-center">
-                    <div className="text-center p-4">
-                        <h2 className="section-title mb-3">ИИ ассистент Фаблаб</h2>
-                        <p className="text-muted fs-6">Задайте вопрос по оборудованию лаборатории.</p>
-                    </div>
-                </div>
-            )}
-
-            {(message || loading) && (
-                <div className="p-4">
-                    {message && <ChatMessage message={{ id: 0, role: "user", content: message }} />}
-                    {loading && (
-                        <div className="text-start mb-3">
-                            <div className="d-inline-block p-3 bg-light">
-                                <span className="spinner-grow spinner-grow-sm me-1" />
-                                <span className="spinner-grow spinner-grow-sm me-1" style={{ animationDelay: "0.2s" }} />
-                                <span className="spinner-grow spinner-grow-sm" style={{ animationDelay: "0.4s" }} />
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
+        <div className="chat-empty">
+            <div className="chat-empty-icon">
+                <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <rect x="6" y="6" width="12" height="12" rx="2.5" />
+                    <path d="M9 3v3m6-3v3m3 3h3m-3 6h3m-6 3v3m-6-3v3m-6-6h3M3 9h3m4 1h4v4h-4z" />
+                </svg>
+            </div>
+            <div>
+                <h1 className="section-title mb-2">ИИ ассистент Фаблаб</h1>
+                <p className="text-muted mb-0">Задайте вопрос по оборудованию лаборатории.</p>
+            </div>
         </div>
     );
 }
