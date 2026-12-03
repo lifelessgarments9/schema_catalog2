@@ -4,7 +4,6 @@ from django.db import transaction
 from app.catalog.models import Device, Category
 from app.catalog.parser import DocumentParser
 from app.catalog.filters import DeviceFilter
-from app.catalog.embedding import EmbeddingService
 from django.shortcuts import get_object_or_404
 
 CACHE_KEY = "catalog:all"
@@ -62,6 +61,8 @@ class CatalogService:
 
     @staticmethod
     def rebuild_metadata(device: Device, *, using: str, clear_doc_text: bool = False) -> None:
+        from app.catalog.embedding import EmbeddingService
+
         if device.documentation:
             device.doc_text = DocumentParser.parse(device.documentation.path)
         elif clear_doc_text:

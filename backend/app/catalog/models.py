@@ -58,3 +58,18 @@ class Device(models.Model):
         using = args[2] if len(args) > 2 else kwargs.get("using")
         with transaction.atomic(using=using or router.db_for_write(type(self), instance=self)):
             super().save(*args, **kwargs)
+
+
+class DeviceImportRecord(models.Model):
+    source_workbook = models.CharField(max_length=255)
+    source_sheet = models.CharField(max_length=255)
+    source_id = models.CharField(max_length=100)
+    device = models.OneToOneField(Device, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("source_workbook", "source_sheet", "source_id"),
+                name="unique_inventory_device_source",
+            ),
+        ]
