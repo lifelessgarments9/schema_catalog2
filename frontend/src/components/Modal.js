@@ -1,8 +1,7 @@
 export default function Modal({ title, message, onConfirm, onCancel, confirmText = "Да", cancelText = "Отмена" }) {
     return (
         <div
-            className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
-            style={{ background: "rgba(0,0,0,.35)", zIndex: 2000 }}
+            className="modal-overlay position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
         >
             <div className="card p-4">
                 {title && <h5 className="mb-2 fw-semibold">{title}</h5>}

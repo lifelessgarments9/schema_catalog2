@@ -1,0 +1,227 @@
+:root[data-bs-theme="dark"] {
+    --bg-color: #282828;
+    --card-bg: #32302f;
+    --text-main: #ebdbb2;
+    --text-muted: #bdae93;
+    --accent-pale: #433922;
+    --accent-mid: #514124;
+    --accent-hover: #5a482a;
+    --accent-text: #fabd2f;
+    --accent-dark: #ffe0a2;
+    --accent-contrast: #282828;
+    --border-pale: #514943;
+    --media-hover: #3c3836;
+    --table-hover: #3c3836;
+    --modal-backdrop: rgba(15, 13, 12, 0.72);
+    --focus-ring: rgba(250, 189, 47, 0.28);
+    --danger-pale: #492d2b;
+    --danger-text: #fb9583;
+    --success-pale: #3a3b25;
+    --success-text: #c5cb69;
+    --warning-pale: #493a26;
+    --warning-text: #fac878;
+    --skeleton-base: #3c3836;
+    --skeleton-shine: rgba(235, 219, 178, 0.12);
+    --device-icon-color: var(--text-muted);
+
+    --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.18);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.22);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.28);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.32);
+    --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.38);
+
+    --bs-body-color: var(--text-main);
+    --bs-body-color-rgb: 235, 219, 178;
+    --bs-body-bg: var(--bg-color);
+    --bs-body-bg-rgb: 40, 40, 40;
+    --bs-emphasis-color: #fbf1c7;
+    --bs-emphasis-color-rgb: 251, 241, 199;
+    --bs-secondary-color: var(--text-muted);
+    --bs-secondary-bg: #3c3836;
+    --bs-tertiary-bg: var(--card-bg);
+    --bs-border-color: var(--border-pale);
+    --bs-link-color: var(--accent-text);
+    --bs-link-color-rgb: 250, 189, 47;
+    --bs-link-hover-color: var(--accent-dark);
+    --bs-link-hover-color-rgb: 255, 224, 162;
+    --bs-primary-rgb: 215, 153, 33;
+    --bs-secondary-rgb: 80, 73, 69;
+    --bs-success-rgb: 197, 203, 105;
+    --bs-danger-rgb: 251, 149, 131;
+    --bs-warning-text-emphasis: var(--warning-text);
+    --bs-warning-bg-subtle: var(--warning-pale);
+    --bs-warning-border-subtle: #72542d;
+    --bs-box-shadow-sm: var(--shadow-sm);
+
+    background-color: var(--bg-color);
+}
+
+[data-bs-theme="dark"] .theme-toggle[aria-checked="true"] {
+    border-color: #9c782f;
+}
+
+[data-bs-theme="dark"] .device-card {
+    background: var(--card-bg);
+    border-color: var(--border-pale) !important;
+    box-shadow: var(--shadow-sm);
+}
+
+[data-bs-theme="dark"] .device-card:hover {
+    border-color: #7c6f64 !important;
+    box-shadow: var(--shadow-md);
+}
+
+[data-bs-theme="dark"] :is(.device-image, .device-detail-image) {
+    mix-blend-mode: normal;
+}
+
+[data-bs-theme="dark"] .skeleton-card .structural-img {
+    background-color: var(--skeleton-base);
+}
+
+[data-bs-theme="dark"] :is(.form-control, .form-select, .custom-input, .custom-file-input) {
+    border-color: #7c6f64;
+}
+
+[data-bs-theme="dark"] :is(.form-control, .form-select, .custom-input, .custom-file-input):focus {
+    border-color: var(--accent-text);
+}
+
+[data-bs-theme="dark"] .form-control::placeholder {
+    opacity: 1;
+}
+
+[data-bs-theme="dark"] .form-check-input {
+    border-color: #8e7c63;
+}
+
+[data-bs-theme="dark"] .form-check-input:checked {
+    background-color: #785b25;
+    border-color: var(--accent-text);
+}
+
+[data-bs-theme="dark"] .btn-sso {
+    --bs-btn-hover-bg: var(--accent-dark);
+    --bs-btn-hover-color: var(--accent-contrast);
+    background-color: var(--accent-text);
+    color: var(--accent-contrast);
+}
+
+[data-bs-theme="dark"] .btn-sso:hover,
+[data-bs-theme="dark"] .btn-sso:active {
+    background-color: var(--accent-dark);
+    box-shadow: var(--shadow-sm);
+}
+
+[data-bs-theme="dark"] :is(.btn-primary, .btn-success, .btn-danger, .btn-warning, .btn-outline-primary, .btn-outline-danger, .btn-outline-secondary) {
+    --bs-btn-color: var(--button-ink);
+    --bs-btn-bg: var(--button-surface, transparent);
+    --bs-btn-border-color: var(--button-ink);
+    --bs-btn-hover-color: var(--accent-contrast);
+    --bs-btn-hover-bg: var(--button-ink);
+    --bs-btn-hover-border-color: var(--button-ink);
+    --bs-btn-active-color: var(--accent-contrast);
+    --bs-btn-active-bg: var(--button-ink);
+    --bs-btn-active-border-color: var(--button-ink);
+    --bs-btn-disabled-color: var(--button-ink);
+    --bs-btn-disabled-bg: var(--button-surface, transparent);
+    --bs-btn-disabled-border-color: var(--button-ink);
+}
+
+[data-bs-theme="dark"] :is(.btn-primary, .btn-outline-primary) {
+    --button-ink: var(--accent-text);
+}
+
+[data-bs-theme="dark"] .btn-primary {
+    --button-surface: var(--accent-pale);
+}
+
+[data-bs-theme="dark"] .btn-success {
+    --button-ink: var(--success-text);
+    --button-surface: var(--success-pale);
+}
+
+[data-bs-theme="dark"] :is(.btn-danger, .btn-outline-danger) {
+    --button-ink: var(--danger-text);
+}
+
+[data-bs-theme="dark"] .btn-danger {
+    --button-surface: var(--danger-pale);
+}
+
+[data-bs-theme="dark"] .btn-warning {
+    --button-ink: var(--warning-text);
+    --button-surface: var(--warning-pale);
+}
+
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --button-ink: var(--text-muted);
+}
+
+[data-bs-theme="dark"] .btn:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+[data-bs-theme="dark"] .table {
+    --bs-table-color: var(--text-main);
+    --bs-table-bg: var(--card-bg);
+    --bs-table-hover-color: var(--text-main);
+    --bs-table-hover-bg: var(--table-hover);
+}
+
+[data-bs-theme="dark"] .badge.bg-secondary {
+    color: var(--text-main);
+}
+
+[data-bs-theme="dark"] .pagination {
+    --bs-pagination-active-color: var(--accent-contrast);
+    --bs-pagination-active-bg: var(--accent-text);
+    --bs-pagination-active-border-color: var(--accent-text);
+    --bs-pagination-focus-box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+[data-bs-theme="dark"] .chat-sidebar .border-primary {
+    border-color: #9c782f !important;
+}
+
+[data-bs-theme="dark"] .chat-sidebar-backdrop {
+    background-color: var(--modal-backdrop);
+}
+
+[data-bs-theme="dark"] .chat-bubble {
+    color: var(--text-main);
+    background: var(--card-bg);
+    border-color: var(--border-pale);
+    box-shadow: var(--shadow-sm);
+}
+
+[data-bs-theme="dark"] .chat-bubble:hover {
+    box-shadow: var(--shadow-md);
+}
+
+[data-bs-theme="dark"] .chat-bubble-user {
+    background: var(--accent-pale);
+    border-color: #665534;
+}
+
+[data-bs-theme="dark"] .chat-message-content :is(code, pre) {
+    background-color: var(--bg-color);
+    color: var(--accent-dark);
+    border-radius: var(--r-sm);
+    padding: 0.15em 0.35em;
+}
+
+[data-bs-theme="dark"] .chat-message-content pre {
+    padding: 0.75rem;
+}
+
+[data-bs-theme="dark"] .chat-message-content pre code {
+    padding: 0;
+}
+
+[data-bs-theme="dark"] .chat-message-content :is(th, td) {
+    border: 1px solid var(--border-pale);
+    padding: 0.35rem 0.55rem;
+}

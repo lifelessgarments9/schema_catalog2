@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { getCart } from "../api";
 
 const iconPaths = {
+    moon: "M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z",
+    sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42",
     cart: "M2 3h3l3 13h11l3-10H6M10 21h.01M18 21h.01",
     requests: "M9 5H5v16h14V5h-4M9 3h6v4H9zM8 11h8M8 15h8",
     assistant: "M4 8h16v11H4zM12 8V4M2 12v3m20-3v3M8 12h.01M16 12h.01M9 16h6",
@@ -74,6 +76,35 @@ function HeaderIcon({ name }) {
     );
 }
 
+function ThemeToggle() {
+    const [isDark, setIsDark] = useState(() => document.documentElement.dataset.bsTheme === "dark");
+
+    function toggleTheme() {
+        const theme = isDark ? "light" : "dark";
+        document.documentElement.dataset.bsTheme = theme;
+        setIsDark(!isDark);
+        try {
+            localStorage.setItem("fablab-theme", theme);
+        } catch {
+            // The current page can still switch themes without storage.
+        }
+    }
+
+    return (
+        <button
+            type="button"
+            className="btn btn-custom header-action theme-toggle"
+            role="switch"
+            aria-checked={isDark}
+            aria-label="Тёмная тема"
+            title={isDark ? "Включить светлую тему" : "Включить тёмную тему"}
+            onClick={toggleTheme}
+        >
+            <HeaderIcon name={isDark ? "sun" : "moon"} />
+        </button>
+    );
+}
+
 export default function Header({ currentUser, cartRevision }) {
     const [cartCount, setCartCount] = useState(null);
     const [logoAnimation, setLogoAnimation] = useState(0);
@@ -109,7 +140,8 @@ export default function Header({ currentUser, cartRevision }) {
                     <span className="header-label">Фаблаб</span>
                 </Link>
 
-                <nav className="d-flex align-items-center gap-2" aria-label="Основная навигация">
+                <nav className="header-navigation d-flex align-items-center" aria-label="Основная навигация">
+                    <ThemeToggle />
                     {currentUser && (
                         <Link
                             to="/cart"

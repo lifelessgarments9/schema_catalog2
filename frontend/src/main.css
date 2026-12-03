@@ -1,5 +1,5 @@
 /* ================================================================
-   GLOBAL DESIGN SYSTEM — Pastel Soft Theme
+   GLOBAL DESIGN SYSTEM
    Google Font: Inter
    ================================================================ */
 
@@ -19,7 +19,13 @@
     --accent-hover: #b3c6f0;
     --accent-text: #4a6fa5;
     --accent-dark: #3558a0;
+    --accent-contrast: #ffffff;
     --border-pale: #e8eef8;
+    --media-hover: #eef3fc;
+    --table-hover: #f1f6ff;
+    --modal-backdrop: rgba(0, 0, 0, 0.35);
+    --focus-ring: rgba(196, 212, 246, 0.45);
+    --scrollbar-thumb-color: var(--accent-mid);
     --danger-pale: #fde8eb;
     --danger-text: #d9534f;
     --success-pale: #e3f5ec;
@@ -29,7 +35,7 @@
 
     /* Skeleton */
     --skeleton-base: #edf2f7;
-    --skeleton-shine: #f7faff;
+    --skeleton-shine: rgba(255, 255, 255, 0.45);
 
     /* Shadows */
     --shadow-xs: 0 1px 3px rgba(74, 111, 165, 0.06);
@@ -153,6 +159,20 @@ h6 {
     white-space: nowrap;
 }
 
+.header-navigation {
+    gap: 0.5rem;
+}
+
+.header-navbar .theme-toggle {
+    width: 44px;
+    padding-inline: 0;
+}
+
+.header-navbar .header-action:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+}
+
 .header-action svg {
     display: block;
     flex-shrink: 0;
@@ -212,7 +232,7 @@ h6 {
     padding-inline: 0.2rem;
     border-radius: var(--r-pill);
     background-color: var(--accent-dark);
-    color: #fff;
+    color: var(--accent-contrast);
     font-size: 0.68rem;
     font-weight: 700;
     line-height: 1.15rem;
@@ -229,12 +249,27 @@ h6 {
     }
 }
 
+@media (max-width: 359.98px) {
+    .header-navigation {
+        gap: 0.25rem;
+    }
+}
+
 /* ================================================================
    BUTTONS
 ================================================================ */
 
 /* Primary custom button */
 .btn-custom {
+    --bs-btn-hover-bg: var(--accent-hover);
+    --bs-btn-hover-color: var(--accent-dark);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-bg: var(--accent-mid);
+    --bs-btn-active-color: var(--accent-dark);
+    --bs-btn-active-border-color: transparent;
+    --bs-btn-disabled-bg: var(--accent-pale);
+    --bs-btn-disabled-color: var(--accent-text);
+    --bs-btn-disabled-border-color: transparent;
     background-color: var(--accent-pale);
     color: var(--accent-text);
     font-weight: 500;
@@ -310,6 +345,9 @@ h6 {
 
 /* BMSTU SSO button */
 .btn-sso {
+    --bs-btn-hover-bg: #14305a;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-border-color: transparent;
     background-color: #1a3a6b;
     color: #ffffff;
     font-weight: 500;
@@ -415,7 +453,7 @@ h6 {
 }
 
 .device-card:hover .image-container {
-    background-color: #eef3fc;
+    background-color: var(--media-hover);
 }
 
 /* Device image zoom on hover */
@@ -451,7 +489,7 @@ h6 {
     background-color: var(--skeleton-base);
     background-image: linear-gradient(90deg,
             transparent 25%,
-            rgba(255, 255, 255, 0.45) 50%,
+            var(--skeleton-shine) 50%,
             transparent 75%);
     background-size: 200% 100%;
     animation: shimmer 1.6s infinite ease-in-out;
@@ -459,6 +497,7 @@ h6 {
 }
 
 .structural-img {
+    background-color: var(--skeleton-image-color, var(--skeleton-base));
     width: 100%;
     height: 180px !important;
     border-radius: var(--r-md) !important;
@@ -506,7 +545,7 @@ h6 {
 .form-select:focus {
     border-color: var(--accent-hover);
     background-color: var(--card-bg);
-    box-shadow: 0 0 0 3px rgba(196, 212, 246, 0.45);
+    box-shadow: 0 0 0 3px var(--focus-ring);
     outline: none;
 }
 
@@ -529,7 +568,7 @@ h6 {
 .custom-input:focus {
     background-color: var(--card-bg);
     border-color: var(--accent-hover);
-    box-shadow: 0 0 0 3px rgba(196, 212, 246, 0.45);
+    box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .custom-file-input {
@@ -551,7 +590,7 @@ h6 {
 .custom-file-input:focus {
     background-color: var(--card-bg);
     border-color: var(--accent-text);
-    box-shadow: 0 0 0 3px rgba(196, 212, 246, 0.45);
+    box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .custom-checkbox,
@@ -575,7 +614,7 @@ h6 {
 
 .custom-checkbox:focus,
 .form-check-input:focus {
-    box-shadow: 0 0 0 3px rgba(196, 212, 246, 0.45);
+    box-shadow: 0 0 0 3px var(--focus-ring);
     border-color: var(--accent-hover);
 }
 
@@ -687,7 +726,7 @@ h6 {
 
 .rounded-circle:hover {
     border-color: var(--accent-mid);
-    box-shadow: 0 0 0 5px rgba(196, 212, 246, 0.3);
+    box-shadow: 0 0 0 5px var(--focus-ring);
 }
 
 /* ================================================================
@@ -714,7 +753,7 @@ h6 {
 }
 
 .image-detail-container:hover {
-    background-color: #eef3fc;
+    background-color: var(--media-hover);
 }
 
 .device-detail-image {
@@ -801,7 +840,7 @@ h6 {
 }
 
 .table-hover tbody tr:hover {
-    background-color: #f1f6ff;
+    background-color: var(--table-hover);
 }
 
 .table tbody td {
@@ -859,7 +898,12 @@ h6 {
 /* ================================================================
    MODAL
 ================================================================ */
-.position-fixed .card {
+.modal-overlay {
+    background: var(--modal-backdrop);
+    z-index: 2000;
+}
+
+.modal-overlay .card {
     border-radius: var(--r-xl) !important;
     border: 1px solid var(--border-pale) !important;
     box-shadow: var(--shadow-xl);
@@ -1096,6 +1140,7 @@ h6 {
 /* User bubble */
 .bg-primary.text-white {
     background: linear-gradient(135deg, var(--accent-text) 0%, var(--accent-dark) 100%) !important;
+    color: var(--accent-contrast) !important;
     border-radius: var(--r-lg) var(--r-lg) var(--r-sm) var(--r-lg) !important;
     box-shadow: var(--shadow-sm);
 }

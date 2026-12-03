@@ -15,7 +15,7 @@ export default function DeviceCardSkeleton({ count = 1 }) {
             <div className="card device-card h-100 p-3 text-center skeleton-card">
                 <div
                     className="image-container mb-3 skeleton-block structural-img"
-                    style={{ backgroundColor: colors[index] }}
+                    style={{ "--skeleton-image-color": colors[index] }}
                 />
                 <div className="card-body d-flex flex-column p-0 align-items-center">
                     <div className="skeleton-block structural-title mb-2" />

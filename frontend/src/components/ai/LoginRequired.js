@@ -3,11 +3,7 @@ import { Link } from "react-router-dom";
 export default function LoginRequired({ onClose, message }) {
     return (
         <div
-            className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
-            style={{
-                background: "rgba(0,0,0,.35)",
-                zIndex: 2000
-            }}
+            className="modal-overlay position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
         >
             <div className="card p-4">
                 <p className="mb-4 text-main fw-medium">

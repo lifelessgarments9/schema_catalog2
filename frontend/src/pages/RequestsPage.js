@@ -155,7 +155,7 @@ export default function RequestsPage() {
                     Заявки
                 </h2>
                 <>
-                    <div className="card shadow-sm">
+                    <div className="card table-responsive shadow-sm">
 
                         <table className="table table-hover mb-0">
                             <thead>
