@@ -1,4 +1,6 @@
-from django.db.models import Q,QuerySet
+import json
+
+from django.db.models import QuerySet
 
 
 class DeviceFilter:
@@ -7,7 +9,7 @@ class DeviceFilter:
         self.queryset = queryset
         self.params = params
 
-    def apply(self) -> QuerySet:
+    def apply(self) -> QuerySet | list:
         qs = self.queryset
 
         category = self.params.get("category")
@@ -24,9 +26,18 @@ class DeviceFilter:
         if min_qty: qs = qs.filter(quantity_storage__gte=int(min_qty))
 
         search = self.params.get("search")
-        if search: qs = qs.filter(
-            Q(name__icontains=search)|
-            Q(description__icontains=search)|
-            Q(specifications__icontains=search)
-        )
+        if search:
+            folded_search = search.casefold()
+            return [
+                device
+                for device in qs
+                if any(
+                    folded_search in value.casefold()
+                    for value in (
+                        device.name,
+                        device.description,
+                        json.dumps(device.specifications, ensure_ascii=False),
+                    )
+                )
+            ]
         return qs

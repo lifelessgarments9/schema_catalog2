@@ -163,6 +163,39 @@ h6 {
     gap: 0.5rem;
 }
 
+.pagination {
+    --bs-pagination-color: var(--accent-text);
+    --bs-pagination-bg: var(--accent-pale);
+    --bs-pagination-border-color: transparent;
+    --bs-pagination-hover-color: var(--accent-dark);
+    --bs-pagination-hover-bg: var(--accent-hover);
+    --bs-pagination-hover-border-color: transparent;
+    --bs-pagination-focus-color: var(--accent-dark);
+    --bs-pagination-focus-bg: var(--accent-hover);
+    --bs-pagination-focus-box-shadow: 0 0 0 3px var(--focus-ring);
+    --bs-pagination-active-color: var(--accent-dark);
+    --bs-pagination-active-bg: var(--accent-mid);
+    --bs-pagination-active-border-color: transparent;
+    gap: 0.5rem;
+}
+
+.pagination .page-item .page-link {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-inline-start: 0;
+    padding: 0.45rem 0.85rem;
+    border-radius: var(--r-pill);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.pagination button.page-link:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+}
+
 .header-navbar .theme-toggle {
     width: 44px;
     padding-inline: 0;

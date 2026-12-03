@@ -1,19 +1,20 @@
 :root[data-bs-theme="dark"] {
     --bg-color: #282828;
     --card-bg: #32302f;
-    --text-main: #ebdbb2;
-    --text-muted: #bdae93;
-    --accent-pale: #433922;
-    --accent-mid: #514124;
-    --accent-hover: #5a482a;
-    --accent-text: #fabd2f;
-    --accent-dark: #ffe0a2;
+    --text-main: #eedfe8;
+    --text-muted: #bbabb8;
+    --accent-pale: #43313e;
+    --accent-mid: #513749;
+    --accent-hover: #593d51;
+    --accent-text: #e8a9c5;
+    --accent-dark: #ffdae9;
+    --accent-outline: #ab7896;
     --accent-contrast: #282828;
     --border-pale: #514943;
     --media-hover: #3c3836;
     --table-hover: #3c3836;
     --modal-backdrop: rgba(15, 13, 12, 0.72);
-    --focus-ring: rgba(250, 189, 47, 0.28);
+    --focus-ring: rgba(232, 169, 197, 0.28);
     --danger-pale: #492d2b;
     --danger-text: #fb9583;
     --success-pale: #3a3b25;
@@ -21,7 +22,7 @@
     --warning-pale: #493a26;
     --warning-text: #fac878;
     --skeleton-base: #3c3836;
-    --skeleton-shine: rgba(235, 219, 178, 0.12);
+    --skeleton-shine: rgba(238, 223, 232, 0.12);
     --device-icon-color: var(--text-muted);
 
     --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.18);
@@ -31,20 +32,20 @@
     --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.38);
 
     --bs-body-color: var(--text-main);
-    --bs-body-color-rgb: 235, 219, 178;
+    --bs-body-color-rgb: 238, 223, 232;
     --bs-body-bg: var(--bg-color);
     --bs-body-bg-rgb: 40, 40, 40;
-    --bs-emphasis-color: #fbf1c7;
-    --bs-emphasis-color-rgb: 251, 241, 199;
+    --bs-emphasis-color: #fff1f7;
+    --bs-emphasis-color-rgb: 255, 241, 247;
     --bs-secondary-color: var(--text-muted);
     --bs-secondary-bg: #3c3836;
     --bs-tertiary-bg: var(--card-bg);
     --bs-border-color: var(--border-pale);
     --bs-link-color: var(--accent-text);
-    --bs-link-color-rgb: 250, 189, 47;
+    --bs-link-color-rgb: 232, 169, 197;
     --bs-link-hover-color: var(--accent-dark);
-    --bs-link-hover-color-rgb: 255, 224, 162;
-    --bs-primary-rgb: 215, 153, 33;
+    --bs-link-hover-color-rgb: 255, 218, 233;
+    --bs-primary-rgb: 232, 169, 197;
     --bs-secondary-rgb: 80, 73, 69;
     --bs-success-rgb: 197, 203, 105;
     --bs-danger-rgb: 251, 149, 131;
@@ -57,7 +58,7 @@
 }
 
 [data-bs-theme="dark"] .theme-toggle[aria-checked="true"] {
-    border-color: #9c782f;
+    border-color: var(--accent-outline);
 }
 
 [data-bs-theme="dark"] .device-card {
@@ -96,7 +97,7 @@
 }
 
 [data-bs-theme="dark"] .form-check-input:checked {
-    background-color: #785b25;
+    background-color: #754d66;
     border-color: var(--accent-text);
 }
 
@@ -175,15 +176,8 @@
     color: var(--text-main);
 }
 
-[data-bs-theme="dark"] .pagination {
-    --bs-pagination-active-color: var(--accent-contrast);
-    --bs-pagination-active-bg: var(--accent-text);
-    --bs-pagination-active-border-color: var(--accent-text);
-    --bs-pagination-focus-box-shadow: 0 0 0 3px var(--focus-ring);
-}
-
 [data-bs-theme="dark"] .chat-sidebar .border-primary {
-    border-color: #9c782f !important;
+    border-color: var(--accent-outline) !important;
 }
 
 [data-bs-theme="dark"] .chat-sidebar-backdrop {
@@ -203,7 +197,7 @@
 
 [data-bs-theme="dark"] .chat-bubble-user {
     background: var(--accent-pale);
-    border-color: #665534;
+    border-color: #65485c;
 }
 
 [data-bs-theme="dark"] .chat-message-content :is(code, pre) {

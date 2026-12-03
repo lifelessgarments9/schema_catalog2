@@ -248,21 +248,21 @@ export default function RequestsPage() {
                         </table>
                     </div>
 
-                    <nav className="d-flex justify-content-center mt-4">
+                    <nav className="d-flex justify-content-center mt-4" aria-label="Страницы заявок">
                         <ul className="pagination">
                             {page > 1 && (
                                 <li className={`page-item ${page <= 1 ? "disabled" : ""}`}>
-                                    <button className="page-link" onClick={() => setPage(p => p - 1)}>
+                                    <button type="button" className="page-link" aria-label="Предыдущая страница" onClick={() => setPage(p => p - 1)}>
                                         ←
                                     </button>
                                 </li>
                             )}
                             <li className="page-item active">
-                                <span className="page-link">{page}</span>
+                                <span className="page-link" aria-current="page">{page}</span>
                             </li>
                             {page < totalPages && (
                                 <li className={`page-item ${page >= totalPages ? "disabled" : ""}`}>
-                                    <button className="page-link" onClick={() => setPage(p => p + 1)}>
+                                    <button type="button" className="page-link" aria-label="Следующая страница" onClick={() => setPage(p => p + 1)}>
                                         →
                                     </button>
                                 </li>

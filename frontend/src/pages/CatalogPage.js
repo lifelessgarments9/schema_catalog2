@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import DeviceCardSkeleton from "../components/DeviceCardSkeleton";
 import DeviceCard from "../components/DeviceCard";
 import { getCategories, getDevices } from "../api";
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 16;
 
 export default function CatalogPage() {
     const navigate = useNavigate();
@@ -75,7 +75,7 @@ export default function CatalogPage() {
 
     const renderContent = () => {
         if (devices === null) {
-            return <div className="row g-4"><DeviceCardSkeleton count={8} /></div>;
+            return <div className="row g-4"><DeviceCardSkeleton count={PAGE_SIZE} /></div>;
         }
         if (devices.length === 0) {
             return (
@@ -152,19 +152,19 @@ export default function CatalogPage() {
 
                 {renderContent()}
                 {devices !== null && totalPages > 1 && (
-                    <nav className="d-flex justify-content-center mt-5">
+                    <nav className="d-flex justify-content-center mt-5" aria-label="Страницы каталога">
                         <ul className="pagination">
                             {page > 1 && (
                                 <li className="page-item">
-                                    <button className="page-link" onClick={() => updateParams({ page: page - 1 })}>←</button>
+                                    <button type="button" className="page-link" aria-label="Предыдущая страница" onClick={() => updateParams({ page: page - 1 })}>←</button>
                                 </li>
                             )}
                             <li className="page-item active">
-                                <span className="page-link">{page} / {totalPages}</span>
+                                <span className="page-link" aria-current="page">{page} / {totalPages}</span>
                             </li>
                             {page < totalPages && (
                                 <li className="page-item">
-                                    <button className="page-link" onClick={() => updateParams({ page: page + 1 })}>→</button>
+                                    <button type="button" className="page-link" aria-label="Следующая страница" onClick={() => updateParams({ page: page + 1 })}>→</button>
                                 </li>
                             )}
                         </ul>
