@@ -12,7 +12,7 @@ from django.db import transaction
 from PIL import Image
 
 from app.catalog.management.commands.import_catalog_categories import name_key, validate_name
-from app.catalog.models import Category, Device, DeviceImportRecord, Specification
+from app.catalog.models import Category, Device, Specification
 from app.catalog.parser import DocumentParser
 from app.catalog.services import CACHE_KEY
 
@@ -60,10 +60,8 @@ def read_package(archive):
     if not isinstance(index, dict) or index.get("format_version") != 1:
         raise CommandError("Ожидается devices.json с format_version = 1.")
 
-    source = {
-        key: validate_name(index.get(key), 255, key)
-        for key in ("source_workbook", "source_sheet")
-    }
+    validate_name(index.get("source_workbook"), 255, "source_workbook")
+    source_sheet = validate_name(index.get("source_sheet"), 255, "source_sheet")
     devices = index.get("devices")
     if not isinstance(devices, list) or not devices:
         raise CommandError("В devices.json требуется непустой массив devices.")
@@ -76,7 +74,7 @@ def read_package(archive):
         source_id = validate_name(row.get("id"), 100, f"ID позиции {position}")
         if source_id in seen:
             raise CommandError(f"ID {source_id!r} повторяется в архиве.")
-        if row.get("sheet", source["source_sheet"]) != source["source_sheet"]:
+        if row.get("sheet", source_sheet) != source_sheet:
             raise CommandError(f"{source_id}: лист отличается от source_sheet.")
         seen.add(source_id)
 
@@ -92,7 +90,6 @@ def read_package(archive):
             specifications.setdefault(name_key(field), (field, text_value(value, f"{source_id}, {field}")))
 
         rows.append({
-            "id": source_id,
             "name": validate_name(row.get("name"), 255, f"{source_id}: название устройства"),
             "category": validate_name(row.get("category"), 100, f"{source_id}: категория"),
             "description": text_value(row.get("description", ""), f"{source_id}: описание"),
@@ -104,7 +101,7 @@ def read_package(archive):
             "image": archive_member(archive, row.get("image"), "images", f"{source_id}: фото"),
             "documentation": archive_member(archive, row.get("documentation"), "pdf", f"{source_id}: PDF"),
         })
-    return source, rows
+    return rows
 
 
 def validate_assets(archive, rows):
@@ -124,11 +121,6 @@ def validate_assets(archive, rows):
             except (OSError, ValueError, BadZipFile, SyntaxError) as error:
                 raise CommandError(f"Повреждён или имеет неверный формат файл {member.filename!r}: {error}") from error
             checked.add(member.filename)
-
-
-def pending_rows(source, rows):
-    imported = set(DeviceImportRecord.objects.filter(**source).values_list("source_id", flat=True))
-    return [row for row in rows if row["id"] not in imported]
 
 
 def prepare_categories(rows):
@@ -161,14 +153,11 @@ def save_asset(archive, member, field, saved_files):
     saved_files.append((field.storage, field.name))
 
 
-def import_devices(archive, source, rows, with_embeddings):
+def import_devices(archive, rows, with_embeddings):
     # File storage is not part of the database transaction.
     saved_files = []
     try:
         with transaction.atomic(durable=True):
-            rows = pending_rows(source, rows)
-            if not rows:
-                return 0
             categories, templates = prepare_categories(rows)
             devices = []
             if with_embeddings:
@@ -200,10 +189,6 @@ def import_devices(archive, source, rows, with_embeddings):
                 devices.append(device)
 
             Device.objects.bulk_create(devices)
-            DeviceImportRecord.objects.bulk_create([
-                DeviceImportRecord(**source, source_id=row["id"], device=device)
-                for row, device in zip(rows, devices, strict=True)
-            ])
     except BaseException:
         for storage, name in reversed(saved_files):
             try:
@@ -217,36 +202,31 @@ def import_devices(archive, source, rows, with_embeddings):
 
 
 class Command(BaseCommand):
-    help = "Добавляет устройства из ZIP с devices.json, папками images и pdf."
+    help = "Одноразово добавляет устройства из ZIP с devices.json, папками images и pdf."
     requires_system_checks = [Tags.models]
     requires_migrations_checks = True
 
     def add_arguments(self, parser):
         parser.add_argument("--from-zip", required=True, type=Path, help="Путь к архиву устройств.")
-        parser.add_argument("--apply", action="store_true", help="Записать устройства и файлы.")
+        parser.add_argument("--apply", action="store_true", help="Записать все строки архива как новые устройства.")
         parser.add_argument("--with-embeddings", action="store_true", help="Рассчитать эмбеддинги через Ollama.")
 
     def handle(self, *args, **options):
         try:
             with ZipFile(options["from_zip"]) as archive:
-                source, rows = read_package(archive)
-                pending = pending_rows(source, rows)
-                validate_assets(archive, pending)
+                rows = read_package(archive)
+                validate_assets(archive, rows)
                 self.stdout.write(
-                    f"В архиве: {len(rows)}. К добавлению: {len(pending)}. "
-                    f"Уже импортировано: {len(rows) - len(pending)}."
+                    f"К добавлению устройств: {len(rows)}. "
+                    f"Фото: {sum(row['image'] is not None for row in rows)}. "
+                    f"PDF: {sum(row['documentation'] is not None for row in rows)}. "
+                    f"Пустое количество (будет 0): {sum(row['quantity'] is None for row in rows)}."
                 )
-                if pending:
-                    self.stdout.write(
-                        f"Фото: {sum(row['image'] is not None for row in pending)}. "
-                        f"PDF: {sum(row['documentation'] is not None for row in pending)}. "
-                        f"Пустое количество (будет 0): {sum(row['quantity'] is None for row in pending)}."
-                    )
                 if not options["apply"]:
-                    self.stdout.write("Предпросмотр. Для записи в базу добавьте --apply.")
+                    self.stdout.write("Предпросмотр. Для одноразовой записи в базу добавьте --apply.")
                     return
 
-                created = import_devices(archive, source, pending, options["with_embeddings"])
+                created = import_devices(archive, rows, options["with_embeddings"])
         except (OSError, ValueError, BadZipFile) as error:
             raise CommandError(f"Ошибка импорта ZIP: {error}") from error
 
