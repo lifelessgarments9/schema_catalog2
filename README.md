@@ -1,22 +1,14 @@
-in root folder:
-
-1. fill env
-
-[ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass ]
-
-2. python -m venv venv
-3. .\venv\Scripts\activate
-
-4. cd backend
-5. pip install -r requirements.txt
-
-6. python manage.py migrate
-
-7. python manage.py createsuperuser
-
-8. python manage.py runserver
-
-9. cd \frontend
-10. npm install
-11. npm start
-
+# Инструкция по заполнению базы данных каталога Фаблаб через Django Administrator
+1. С логином и паролем суперпользователя заходите по адресу https://lk.guimc.bmstu.ru/fablab/admin/
+![Вид Django Administrator](instructions_png/1.png)
+2. На левой панели представлены сущности БД. Нажатием кнопки плюса добавляете новую категорию устройства, сохраняете. 
+![Добавление новой категории](instructions_png/2.png)
+На этой же странице можно добавить связанные характеристики для текущей категории.
+![Добавление характеристики](instructions_png/3.png)
+3. Также добавляете новое устройство: заполняете поля Name, Description, Category. После выбора категории заполняете значения характеристик, привязанных к категории. 
+![Добавление нового устройства](instructions_png/4.png)
+Загружаете файлы Image и Documentation. Doc_text - это парсированный текст документации, он создается автоматически при сохранении. Устанавливаете количество устройства на складе, сохраняете. 
+![Добавление нового устройства](instructions_png/5.png)
+4. Устройство создано и его можно редактировать.
+![Устройство создано](instructions_png/6.png)
+![Устройство создано](instructions_png/7.png)

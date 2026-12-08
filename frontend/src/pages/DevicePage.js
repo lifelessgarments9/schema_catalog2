@@ -52,6 +52,10 @@ export default function DevicePage({ currentUser, onCartChange }) {
         );
     }
 
+    const specifications = Object.entries(device.specifications || {}).filter(
+        ([, value]) => value !== null && value !== undefined && String(value).trim() !== ""
+    );
+
     return (
         <section className="device-detail-section py-5">
             <div className="container">
@@ -73,19 +77,21 @@ export default function DevicePage({ currentUser, onCartChange }) {
                             </div>
 
                             {/* Спецификации ПОД картинкой */}
-                            <div className="specifications-grid">
-                                <h5 className="fw-bold mb-3">Технические параметры</h5>
-                                <div className="row g-2" style={{ fontSize: '0.8rem' }}>
-                                    {Object.entries(device.specifications || {}).map(([key, value]) => (
-                                        <div key={key} className="col-12">
-                                            <div className="d-flex justify-content-between border-bottom py-2 gap-3">
-                                                <span className="text-muted">{key}</span>
-                                                <span className="text-muted">{value}</span>
+                            {specifications.length > 0 && (
+                                <div className="specifications-grid">
+                                    <h5 className="fw-bold mb-3">Технические параметры</h5>
+                                    <div className="row g-2" style={{ fontSize: '0.8rem' }}>
+                                        {specifications.map(([key, value]) => (
+                                            <div key={key} className="col-12">
+                                                <div className="d-flex justify-content-between border-bottom py-2 gap-3">
+                                                    <span className="text-muted">{key}</span>
+                                                    <span className="text-muted">{value}</span>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
 
                         <div className="col-12 col-md-7">

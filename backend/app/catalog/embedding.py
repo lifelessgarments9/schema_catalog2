@@ -10,8 +10,9 @@ class EmbeddingService:
     MODEL = "nomic-embed-text"
 
     @classmethod
-    def create(cls, text: str) -> list:
-        response = client.embed(model=cls.MODEL, input=text)
+    def create(cls, text: str, *, ollama_client=None) -> list:
+        embedding_client = client if ollama_client is None else ollama_client
+        response = embedding_client.embed(model=cls.MODEL, input=text)
         return response["embeddings"][0]
 
     @classmethod
@@ -37,8 +38,8 @@ class EmbeddingService:
         return "\n".join(parts)
 
     @classmethod
-    def create_for_device(cls, device) -> list:
+    def create_for_device(cls, device, *, ollama_client=None) -> list:
         text = cls.build_device_text(device)
         if not text.strip():
             return []
-        return cls.create(text)
+        return cls.create(text, ollama_client=ollama_client)
