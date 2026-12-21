@@ -1,3 +1,4 @@
+from collections import Counter
 import math
 import re
 
@@ -17,51 +18,54 @@ class DeviceSearcher:
 
     TOP_K = 3
 
-    @staticmethod
-    def _terms(text):
-        text = text.casefold().replace("ё", "е")
-        text = re.sub(r"\b(?:мп|mp)[ -]?3\b", "mp3", text)
-        text = re.sub(r"\bардуино\b", "arduino", text)
-        text = re.sub(r"\b(?:стерео|моно)?усилител(?:ь|я|и|ей|ю|ем|е|ям|ями|ях)\b", "усилитель", text)
-        return re.findall(r"[a-zа-я0-9]+", text)
+    MAX_SINGLE_TERM_HITS = 15
+    _TRANSLIT = str.maketrans(dict(zip(
+        "абвгдежзийклмнопрстуфхцчшщъыьэюя",
+        "a b v g d e zh z i y k l m n o p r s t u f kh ts ch sh shch ъ y ь e yu ya".split(),
+    )))
+
+    @classmethod
+    def _terms(cls, text):
+        result = []
+        for word in re.findall(r"[a-zа-я0-9]+", text.casefold().replace("ё", "е")):
+            if word in {"для", "как", "что", "или", "под", "при", "без", "есть", "мне", "вас"}:
+                continue
+            if re.fullmatch(r"[а-я]{5,}", word):
+                # Compare common noun forms while keeping at least four letters.
+                word = re.sub(r"(?<=....)(?:ами|ями|ах|ях|ов|ев|ей|ом|ем|ам|ям|[аяыиуеюь])$", "", word)
+            result.append(word.translate(cls._TRANSLIT).replace("ъ", "").replace("ь", ""))
+        return result
 
     def match_names(self, message):
-        """Use explicit product names before falling back to vector retrieval."""
+        """Rank available titles by shared terms, preferring distinctive matches."""
         from app.catalog.models import Device
 
-        terms = self._terms(message)
-        query = set(terms)
-        # An accessory for Arduino is not a request for the board itself.
-        if "для arduino" in " ".join(terms):
-            query.discard("arduino")
-        models = {
-            word for word in query
-            if len(word) >= 3 and re.search("[a-z]", word) and re.search("[0-9]", word)
-        }
-        anchors = models or query.intersection({"arduino", "усилитель"})
-        if anchors == {"arduino"} and query.intersection({"shield", "шилд", "расширения", "датчик", "датчики"}):
-            return []
-        if not anchors:
+        query = {w for w in self._terms(message) if len(w) >= 3 and not w.isdigit()}
+        if not query:
             return []
 
-        ranked = []
         available = Device.objects.filter(is_available=True)
+        candidates = []
+        frequency = Counter()
         for pk, name in available.values_list("pk", "name"):
             words = self._terms(name)
-            if not anchors.intersection(words):
+            shared = query.intersection(words)
+            if shared:
+                frequency.update(shared)
+                candidates.append((pk, name, words, shared))
+
+        ranked = []
+        for pk, name, words, shared in candidates:
+            # A common word alone is weak evidence. Leave it to semantic search.
+            if len(shared) == 1 and min(frequency[w] for w in shared) > self.MAX_SINGLE_TERM_HITS:
                 continue
-            if anchors == {"arduino"} and (
-                "shield" in words or "расширения" in words or (words[-1] == "arduino" and len(words) > 1)
-            ):
-                continue
-            if anchors == {"усилитель"} and "микрофон" in words and "микрофон" not in query:
-                continue
-            overlap = len(query.intersection(words))
-            ranked.append((-overlap, len(words), pk, name.casefold()))
+            weight = sum(1 / frequency[w] for w in shared)
+            first = min(i for i, word in enumerate(words) if word in shared)
+            ranked.append((-len(shared), -weight, first, len(words), pk, name.casefold()))
 
         selected = []
         seen = set()
-        for _, _, pk, name in sorted(ranked):
+        for *_, pk, name in sorted(ranked):
             if name in seen:
                 continue
             seen.add(name)
