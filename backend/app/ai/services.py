@@ -1,8 +1,11 @@
 import logging
+import os
+import re
 from django.utils import timezone
 from datetime import timedelta
 from django.db import transaction
 from app.catalog.embedding import EmbeddingService
+from app.ai.category_search import CategorySearch
 from app.ai.analyzer import QueryAnalyzer
 from app.ai.search import DeviceSearcher
 from app.ai.context import ContextBuilder
@@ -24,6 +27,20 @@ class ChatService:
             return get_object_or_404(Chat.objects.select_for_update(), pk=chat_id, user=user)
         return Chat.objects.create(user=user, title=title)
 
+    @staticmethod
+    def _asks_for_equipment(message):
+        text = " ".join(message.casefold().replace("ё", "е").split())
+        return bool(re.search(
+            r"\b(?:предложи(?:те)?|подбери(?:те)?|(?:по)?советуй(?:те)?|"
+            r"(?:по)?рекомендуй(?:те)?|покажи(?:те)?|найди(?:те)?|подскажи(?:те)?|"
+            r"ищу|ищем|нуж(?:ен|на|но|ны)|требу(?:ется|ются)|хочу (?:найти|взять|подобрать)|"
+            r"есть ли|есть у вас|у вас есть|име(?:ется|ются) ли|в наличии|доступ(?:ен|на|но|ны)|"
+            r"(?:можно|где) (?:ли )?(?:взять|найти|арендовать)|для проекта|"
+            r"что (?:подойдет|выбрать|взять|посоветуешь|посоветуете|предлагаете)|"
+            r"(?:можешь|можете) (?:подобрать|посоветовать|предложить|найти|показать))\b",
+            text,
+        ))
+
     def chat(self, user, message: str, chat_id: int | None = None) -> dict:
         now = timezone.now()
 
@@ -40,36 +57,53 @@ class ChatService:
         if len(message) > 30: title += "..."
         with transaction.atomic():
             chat = self.get_or_create_chat(user, chat_id, title=title)
-            history = chat.messages.order_by("-created_at")[:1]
+            history = chat.messages.order_by("-created_at", "-pk")[:2]
             messages = [
                 {"role": "user" if msg.role == "user" else "assistant", "content": msg.content}
-                for msg in history
+                for msg in reversed(list(history))
             ]
             user_message = chat.messages.create(role="user", content=message)
 
         try:
-            query_embedding = EmbeddingService.create(message)
-            analysis = QueryAnalyzer().analyze(query_embedding)
-            logger.info(
-                "AI query analysis: chat_id=%s domain=%s score=%s details=%s",
-                chat.pk,
-                analysis["domain"],
-                analysis["score"],
-                analysis["details"],
-            )
-
-            if analysis["domain"] == "catalog":
-                scored_devices = DeviceSearcher().search(query_embedding)
-                context = ContextBuilder().build(scored_devices)
-            elif analysis["domain"] == "service":
-                scored_devices = []
-                context = SERVICE_CONTEXT
+            generator = Generator()
+            if os.getenv("AI_RETRIEVAL_MODE", "legacy").strip().lower() == "category":
+                domain, scored_devices = CategorySearch(generator.client).search(message, messages)
+                quota_domain = domain
             else:
+                query_embedding = EmbeddingService.create(message)
+                analysis = QueryAnalyzer().analyze(query_embedding)
+                searcher = DeviceSearcher()
+                domain = analysis["domain"]
                 scored_devices = []
-                context = ""
+                if domain == "catalog" or self._asks_for_equipment(message):
+                    scored_devices = searcher.match_names(message)
+                    if scored_devices:
+                        domain = "catalog"
+                logger.info(
+                    "AI query analysis: chat_id=%s domain=%s score=%s details=%s route=%s name_hits=%d",
+                    chat.pk,
+                    analysis["domain"],
+                    analysis["score"],
+                    analysis["details"],
+                    domain,
+                    len(scored_devices),
+                )
 
-            logger.info("AI context: chat_id=%s\n%s", chat.pk, context)
-            answer = Generator().generate(message, context, messages)
+                if domain == "catalog":
+                    if not scored_devices:
+                        scored_devices = searcher.search(query_embedding)
+                quota_domain = analysis["domain"]
+
+            if domain == "catalog":
+                context = ContextBuilder().build(scored_devices)
+            else:
+                context = SERVICE_CONTEXT if domain == "service" else ""
+
+            logger.info(
+                "AI retrieval: chat_id=%s results=%s", chat.pk,
+                [(device.pk, score) for device, score in scored_devices],
+            )
+            answer = generator.generate(message, context, messages)
             if not answer or not answer.strip():
                 raise ValueError("Empty assistant response")
 
@@ -79,7 +113,7 @@ class ChatService:
                 assistant_message = chat.messages.create(role="assistant", content=answer, sources=sources)
                 chat.save(update_fields=["updated_at"])
 
-                if analysis["domain"] == "general":
+                if quota_domain == "general":
                     locked_user = type(user).objects.select_for_update().get(pk=user.pk)
                     locked_user.ai_requests -= 1
                     if locked_user.ai_requests == 0:
