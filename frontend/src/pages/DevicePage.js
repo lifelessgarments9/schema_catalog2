@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import {useParams, useNavigate, Link} from "react-router-dom";
+import {useParams, useNavigate} from "react-router-dom";
 import { getDevice,addDeviceToCart  } from "../api";
 import { ReactComponent as PDFIcon } from '../assets/pdf.svg';
 import Toast from "../components/Toast";

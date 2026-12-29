@@ -1,12 +1,10 @@
 import json
 from pathlib import Path
 
-from django.core.cache import cache
 from django.core.checks import Tags
 from django.core.management.base import BaseCommand, CommandError
 
 from app.catalog.models import Device
-from app.catalog.services import CACHE_KEY
 
 
 class Command(BaseCommand):
@@ -54,9 +52,6 @@ class Command(BaseCommand):
                     updated += Device.objects.filter(
                         pk=pk, name=name, description=current_description,
                     ).update(description=description)
-
-        if updated:
-            cache.delete(CACHE_KEY)
 
         self.stdout.write(
             f"Названий в файле: {len(descriptions)}. "

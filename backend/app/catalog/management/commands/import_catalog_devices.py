@@ -4,7 +4,6 @@ from pathlib import Path, PurePosixPath
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
-from django.core.cache import cache
 from django.core.checks import Tags
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
@@ -14,7 +13,6 @@ from PIL import Image
 from app.catalog.management.commands.import_catalog_categories import name_key, validate_name
 from app.catalog.models import Category, Device, Specification
 from app.catalog.parser import DocumentParser
-from app.catalog.services import CACHE_KEY
 
 logger = logging.getLogger(__name__)
 
@@ -197,7 +195,6 @@ def import_devices(archive, rows, with_embeddings):
                 logger.exception("Не удалось убрать файл отменённого импорта %s", name)
         raise
 
-    cache.delete(CACHE_KEY)
     return len(devices)
 
 

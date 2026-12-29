@@ -3,14 +3,12 @@ from contextlib import closing
 from itertools import batched
 
 from django.conf import settings
-from django.core.cache import cache
 from django.core.checks import Tags
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Q, TextField
 from django.db.models.functions import Cast
 
 from app.catalog.models import Device
-from app.catalog.services import CACHE_KEY
 
 
 class Command(BaseCommand):
@@ -83,7 +81,6 @@ class Command(BaseCommand):
                         ).update(embedding=embedding)
                         if updated:
                             saved += 1
-                            cache.delete(CACHE_KEY)
                             self.stdout.write(f"{label} — сохранено.")
                         else:
                             skipped += 1

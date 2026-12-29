@@ -1,6 +1,5 @@
 from functools import partial
 
-from django.core.cache import cache
 from django.db import transaction
 from django.db.models.signals import pre_save, post_save, post_delete
 from django.dispatch import receiver
@@ -14,14 +13,6 @@ def _delete_unreferenced_device_file(storage, field_name, name, using):
     storage.delete(name)
 
 
-@receiver(post_save, sender=Device)
-@receiver(post_delete, sender=Device)
-def invalidate_device_list_cache(sender, using, **kwargs):
-    from .services import CACHE_KEY
-
-    transaction.on_commit(partial(cache.delete, CACHE_KEY), using=using)
-
-
 @receiver(pre_save, sender=Device)
 def detect_device_changes(sender, instance, using, update_fields, raw, **kwargs):
     instance._rebuild_metadata = False
@@ -33,7 +24,7 @@ def detect_device_changes(sender, instance, using, update_fields, raw, **kwargs)
         field.attname
         for field in sender._meta.concrete_fields
         if not field.primary_key
-        and field.name not in {"image", "embedding"}
+        and field.name in {"name", "description", "specifications", "documentation", "doc_text"}
         and (update_fields is None or field.name in update_fields or field.attname in update_fields)
     ]
     if not fields:

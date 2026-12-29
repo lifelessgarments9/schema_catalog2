@@ -19,28 +19,36 @@ export default function CatalogPage() {
     const [allCategories, setAllCategories] = useState([]);
     const [categoriesError, setCategoriesError] = useState("");
 
-    const [searchInput, setSearchInput] = useState(searchParams.get("search") || "");
+    const search = searchParams.get("search") || "";
+    const [searchInput, setSearchInput] = useState(search);
+    const [catalogError, setCatalogError] = useState("");
 
     useEffect(() => {
-        load();
-    }, [searchParams]);
+        setSearchInput(search);
+    }, [search]);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        setDevices(null);
+        setCatalogError("");
+        const filters = { search, category, is_available: isAvailable || undefined };
+        getDevices(filters, page, PAGE_SIZE, signal).then(data => {
+            if (signal.aborted) return;
+            setDevices(data.results || []);
+            setTotalPages(Math.max(1, Math.ceil((data.count || 0) / PAGE_SIZE)));
+        }).catch(error => {
+            if (signal.aborted) return;
+            setCatalogError(error.message);
+            setTotalPages(1);
+            setDevices([]);
+        });
+        return () => controller.abort();
+    }, [search, category, isAvailable, page]);
 
     useEffect(() => {
         loadAllCategories();
     }, []);
-
-    async function load() {
-        setDevices(null);
-        const search = searchParams.get("search") || "";
-        try {
-            const data = await getDevices({ search, category, is_available: isAvailable }, page, PAGE_SIZE);
-            setDevices(data.results || []);
-            setTotalPages(Math.max(1, Math.ceil((data.count || 0) / PAGE_SIZE)));
-        } catch (error) {
-            console.error("Ошибка загрузки каталога:", error);
-            setDevices([]);
-        }
-    }
 
     async function loadAllCategories() {
         try {
@@ -125,7 +133,7 @@ export default function CatalogPage() {
                                     className="form-check-input custom-checkbox m-0"
                                     type="checkbox"
                                     checked={isAvailable}
-                                    onChange={handleAvailableChange} // CHANGED
+                                    onChange={handleAvailableChange}
                                     id="available"
                                 />
                                 <label className="form-check-label custom-form-label user-select-none" htmlFor="available">
@@ -150,7 +158,7 @@ export default function CatalogPage() {
                     </div>
                 </div>
 
-                {renderContent()}
+                {catalogError ? <div role="alert" className="text-danger">{catalogError}</div> : renderContent()}
                 {devices !== null && totalPages > 1 && (
                     <nav className="d-flex justify-content-center mt-5" aria-label="Страницы каталога">
                         <ul className="pagination">

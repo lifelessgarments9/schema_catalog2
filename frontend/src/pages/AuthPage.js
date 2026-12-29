@@ -30,7 +30,7 @@ function AuthPage({ onLogin }) {
         setError("");
 
         try {
-            const response = await register(registerData);
+            await register(registerData);
 
             setActiveTab("login");
 
@@ -48,17 +48,13 @@ function AuthPage({ onLogin }) {
         setError("");
         try {
             const response = await login(loginData);
-            if (response.detail) {
-                setError(response.detail);
-                return;
-            }
             localStorage.setItem("access", response.access);
             localStorage.setItem("refresh", response.refresh);
             localStorage.setItem("user", JSON.stringify(response.user));
             onLogin(response.user);
             navigate("/profile");
-        } catch {
-            setError("Ошибка входа");
+        } catch (error) {
+            setError(error.message || "Ошибка входа");
         }
     }
 

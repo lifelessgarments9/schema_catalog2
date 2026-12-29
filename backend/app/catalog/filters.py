@@ -1,5 +1,7 @@
 import json
 
+from rest_framework import serializers
+
 from django.db.models import QuerySet
 
 
@@ -13,7 +15,7 @@ class DeviceFilter:
         qs = self.queryset
 
         category = self.params.get("category")
-        if category: qs = qs.filter(category_id=int(category))
+        if category: qs = qs.filter(category_id=serializers.IntegerField(min_value=1).run_validation(category))
 
         manufacturer = self.params.get("manufacturer")
         if manufacturer: qs = qs.filter(manufacturer__icontains=manufacturer)
@@ -23,7 +25,7 @@ class DeviceFilter:
             qs = qs.filter(is_available=flag)
 
         min_qty=self.params.get("min_storage_quantity")
-        if min_qty: qs = qs.filter(quantity_storage__gte=int(min_qty))
+        if min_qty: qs = qs.filter(quantity_storage__gte=serializers.IntegerField(min_value=0).run_validation(min_qty))
 
         search = self.params.get("search")
         if search:

@@ -1,5 +1,4 @@
-import {useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
+import {useCallback, useEffect, useRef, useState} from "react";
 import Modal from "../components/Modal";
 import Toast from "../components/Toast";
 import AccessErrorPage from "../components/AccessErrorPage";
@@ -9,7 +8,7 @@ import { Link } from "react-router-dom";
 import {getRentalRequests, approveRentalRequest, deleteRentalRequest, returnRentalRequest,getRentalRequestPdf} from "../api";
 
 export default function RequestsPage() {
-    const navigate = useNavigate();
+    const generation = useRef(0);
 
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -21,21 +20,20 @@ export default function RequestsPage() {
     const [toast, setToast] = useState(null);
     const [error, setError] = useState(null);
 
-    useEffect(() => {
-        load();
-    }, [page]);
-
-    async function load() {
+    const load = useCallback(async () => {
+        const current = ++generation.current;
         setLoading(true);
         setError(null);
 
         try {
             const data = await getRentalRequests(page, PAGE_SIZE);
+            if (current !== generation.current) return;
 
             setRequests(data.results || []);
             setTotalPages(Math.max(1, Math.ceil((data.count || 0) / PAGE_SIZE)));
 
         } catch (error) {
+            if (current !== generation.current) return;
             console.error(error);
 
             if (error.status === 401) {
@@ -56,11 +54,16 @@ export default function RequestsPage() {
             }
 
         } finally {
-            setLoading(false);
+            if (current === generation.current) setLoading(false);
         }
-    }
+    }, [page]);
 
-    async function approve(id) { //!!!!
+    useEffect(() => {
+        load();
+        return () => { generation.current += 1; };
+    }, [load]);
+
+    async function approve(id) {
         try {
             const rental = await approveRentalRequest(id);
             setRequests(prev => prev.map(request => request.id === id ? rental : request));
@@ -93,7 +96,7 @@ export default function RequestsPage() {
         });
     }
 
-    async function returnDevices(requestId) { //!!!!
+    async function returnDevices(requestId) {
         const request = requests.find(r => r.id === requestId);
         if (request.status !== "approved") {
             setToast({

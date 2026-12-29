@@ -17,6 +17,9 @@ from app.ai.prompts import SERVICE_CONTEXT
 logger = logging.getLogger(__name__)
 
 class ChatService:
+    class MessageNotFound(Exception):
+        pass
+
     class AIProviderError(Exception):
         def __init__(self, *, chat_deleted: bool):
             super().__init__("AI provider error, try again later")
@@ -40,6 +43,30 @@ class ChatService:
             r"(?:можешь|можете) (?:подобрать|посоветовать|предложить|найти|показать))\b",
             text,
         ))
+
+    def _legacy_search(self, message, chat_id):
+        query_embedding = EmbeddingService.create(message)
+        analysis = QueryAnalyzer().analyze(query_embedding)
+        searcher = DeviceSearcher()
+        domain = analysis["domain"]
+        scored_devices = []
+        if domain == "catalog" or self._asks_for_equipment(message):
+            scored_devices = searcher.match_names(message)
+            if scored_devices:
+                domain = "catalog"
+        logger.info(
+            "AI query analysis: chat_id=%s domain=%s score=%s details=%s route=%s name_hits=%d",
+            chat_id,
+            analysis["domain"],
+            analysis["score"],
+            analysis["details"],
+            domain,
+            len(scored_devices),
+        )
+
+        if domain == "catalog" and not scored_devices:
+            scored_devices = searcher.search(query_embedding)
+        return domain, scored_devices, analysis["domain"]
 
     def chat(self, user, message: str, chat_id: int | None = None) -> dict:
         now = timezone.now()
@@ -65,34 +92,13 @@ class ChatService:
             user_message = chat.messages.create(role="user", content=message)
 
         try:
-            generator = Generator()
+            generator = Generator(chat_id=chat.pk)
             if os.getenv("AI_RETRIEVAL_MODE", "legacy").strip().lower() == "category":
-                domain, scored_devices = CategorySearch(generator.client).search(message, messages)
+                domain, scored_devices = CategorySearch(generator).search(message, messages)
                 quota_domain = domain
             else:
-                query_embedding = EmbeddingService.create(message)
-                analysis = QueryAnalyzer().analyze(query_embedding)
-                searcher = DeviceSearcher()
-                domain = analysis["domain"]
-                scored_devices = []
-                if domain == "catalog" or self._asks_for_equipment(message):
-                    scored_devices = searcher.match_names(message)
-                    if scored_devices:
-                        domain = "catalog"
-                logger.info(
-                    "AI query analysis: chat_id=%s domain=%s score=%s details=%s route=%s name_hits=%d",
-                    chat.pk,
-                    analysis["domain"],
-                    analysis["score"],
-                    analysis["details"],
-                    domain,
-                    len(scored_devices),
-                )
+                domain, scored_devices, quota_domain = self._legacy_search(message, chat.pk)
 
-                if domain == "catalog":
-                    if not scored_devices:
-                        scored_devices = searcher.search(query_embedding)
-                quota_domain = analysis["domain"]
 
             if domain == "catalog":
                 context = ContextBuilder().build(scored_devices)

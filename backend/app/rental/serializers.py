@@ -16,6 +16,7 @@ class RentalRequestItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = RentalRequestItem
+        extra_kwargs = {"quantity": {"min_value": 1}}
         fields = [
             "id",
             "device",
@@ -32,7 +33,12 @@ class RentalRequestItemSerializer(serializers.ModelSerializer):
 
 
 class RentalRequestSerializer(serializers.ModelSerializer):
-    items = RentalRequestItemSerializer(many=True)
+    items = RentalRequestItemSerializer(many=True, allow_empty=False)
+
+    def validate_items(self, items):
+        if len({item["device"].pk for item in items}) != len(items):
+            raise serializers.ValidationError("Устройство указано несколько раз.")
+        return items
 
     class Meta:
         model = RentalRequest

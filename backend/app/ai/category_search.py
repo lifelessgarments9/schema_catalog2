@@ -11,11 +11,12 @@ logger = logging.getLogger(__name__)
 
 
 class CategorySearch:
-    def __init__(self, client):
-        self.client = client
+    def __init__(self, generator):
+        self.generator = generator
 
     def _select(self, instruction, payload, allowed):
-        response = self.client.chat.completions.create(
+        response = self.generator.complete(
+            "1.categories" if "categories" in payload else "2.devices",
             model=os.getenv("AI_SELECTOR_MODEL") or settings.AI_MODEL,
             temperature=0,
             max_tokens=160,

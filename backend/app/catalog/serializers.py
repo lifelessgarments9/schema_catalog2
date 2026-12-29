@@ -18,15 +18,4 @@ class DeviceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Device
-        fields = "__all__"
-
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        request = self.context.get("request")
-
-        if instance.image and request:
-            data["image"] = request.build_absolute_uri(instance.image.url)
-        if instance.documentation and request:
-            data["documentation"] = request.build_absolute_uri(instance.documentation.url)
-
-        return data
+        exclude = ("embedding", "doc_text")

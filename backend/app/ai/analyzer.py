@@ -37,7 +37,7 @@ class QueryAnalyzer:
         if not refs: return self.general_return
 
         scores = defaultdict(list)
-        for domain, embedding in self._reference_embeddings():
+        for domain, embedding in refs:
             if not embedding: continue
             similarity = cosine_similarity(query_embedding,embedding,)
             scores[domain].append(similarity)

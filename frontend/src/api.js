@@ -88,7 +88,7 @@ async function authFetch(url, options = {}) {
 
 // ─── catalog ───────────────────────────────────────────────────────────────
 
-export async function getDevices(filters = {},page = 1,pageSize = 8) {
+export async function getDevices(filters = {}, page = 1, pageSize = 8, signal) {
     const params = new URLSearchParams();
 
     Object.entries(filters).forEach(([key, value]) => {
@@ -105,7 +105,7 @@ export async function getDevices(filters = {},page = 1,pageSize = 8) {
     params.append("page_size", pageSize);
 
     const response = await fetch(
-        `${API}/catalog/devices/?${params.toString()}`
+        `${API}/catalog/devices/?${params.toString()}`, { signal }
     );
 
     if (!response.ok) {
@@ -196,7 +196,11 @@ export async function login(data) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
     });
-    return response.json();
+    const result = await response.json();
+    if (!response.ok || !result?.access || !result.refresh || !result.user) {
+        throw new Error(result?.detail || result?.non_field_errors?.[0] || "Ошибка входа");
+    }
+    return result;
 }
 
 export async function getProfile() {
@@ -276,39 +280,21 @@ export async function createRentalRequest(data) {
     return response.json();
 }
 
-export async function approveRentalRequest(id) {
-    const response = await authFetch(`${API}/rental/requests/${id}/`, {
-        method: "PATCH",
-        headers: jsonHeaders,
-    });
+async function changeRentalRequest(id, method) {
+    const response = await authFetch(`${API}/rental/requests/${id}/`, { method });
+    if (response.status === 204) return null;
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.error || data.detail || "Ошибка");
+        const error = new Error(data.error || data.detail || "Не удалось изменить заявку.");
+        error.status = response.status;
+        throw error;
     }
     return data;
 }
 
-export async function deleteRentalRequest(id) {
-    const response = await authFetch(`${API}/rental/requests/${id}/`, {
-        method: "DELETE",
-    });
-    if (response.status === 204) return null;
-    return response.json();
-}
-
-export async function returnRentalRequest(id) {
-    const response = await authFetch(`${API}/rental/requests/${id}/`, {
-        method: "PUT",
-        headers: jsonHeaders,
-    });
-
-    const data = await response.json();
-
-    if (!response.ok)
-        throw new Error(data.error || "Ошибка");
-
-    return data;
-}
+export const approveRentalRequest = id => changeRentalRequest(id, "PATCH");
+export const deleteRentalRequest = id => changeRentalRequest(id, "DELETE");
+export const returnRentalRequest = id => changeRentalRequest(id, "PUT");
 
 export async function getRentalRequestPdf(id) {
     const response = await authFetch(`${API}/rental/requests/${id}/pdf/`);

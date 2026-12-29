@@ -1,5 +1,7 @@
 from datetime import date
 from django.db import transaction
+from django.db.models import Sum
+from django.shortcuts import get_object_or_404
 
 from app.catalog.models import Device
 from app.rental.models import Cart, CartItem, RentalRequest, RentalRequestItem
@@ -14,6 +16,7 @@ class RentalRequestService:
     @staticmethod
     @transaction.atomic
     def create(student, data):
+        data = data.copy()
         items_data = data.pop("items")
 
         rental = RentalRequest.objects.create(
@@ -38,81 +41,63 @@ class RentalRequestService:
     @staticmethod
     @transaction.atomic
     def approve(request_id):
-        rental = (RentalRequest.objects.prefetch_related("items", "items__device").get(pk=request_id))
-        if rental.status != "pending":raise ValueError("Заявка уже обработана.")
-
-        items = list(rental.items.all())
-        device_ids = [item.device_id for item in items]
-
-        devices = {
-            device.id: device
-            for device in Device.objects
-            .select_for_update()
-            .filter(id__in=device_ids)
-            .order_by("id")
-        }
-        #проверка
-        for item in items:
-            device = devices[item.device_id]
-            if device.quantity_storage < item.quantity:
-                raise ValueError(
-                    f"Недостаточно «{device.name}» на складе. "
-                    f"Доступно: {device.quantity_storage}, "
-                    f"требуется: {item.quantity}."
-                )
-
-        # всё хватает — списываем
-        for item in items:
-            device = devices[item.device_id]
-            device.quantity_storage -= item.quantity
-            device.quantity_rented += item.quantity
-            device.is_available = device.quantity_storage > 0
-
-        Device.objects.bulk_update(devices.values(), ["quantity_storage", "quantity_rented", "is_available"])
-        rental.status = "approved"
-        rental.issue_date = date.today()
-
-        rental.save(update_fields=["status", "issue_date"])
-        return rental
+        return RentalRequestService._transition(
+            request_id, "pending", "approved", "Заявка уже обработана.", issue_date=date.today()
+        )
 
     @staticmethod
     @transaction.atomic
     def delete(request_id):
-        rental = RentalRequest.objects.get(pk=request_id)
-
-        if rental.status != "pending":
-            raise ValueError("Можно скрыть только заявку, ожидающую подтверждения.")
-
-        rental.status = "hidden"
-        rental.save(update_fields=["status"])
+        RentalRequestService._transition(
+            request_id, "pending", "hidden", "Можно скрыть только заявку, ожидающую подтверждения."
+        )
 
     @staticmethod
     @transaction.atomic
     def return_devices(request_id):
-        rental = RentalRequest.objects.prefetch_related("items","items__device").get(pk=request_id)
-        if rental.status != "approved": raise ValueError("Вернуть можно только подтвержденную заявку.")
+        return RentalRequestService._transition(
+            request_id, "approved", "returned", "Вернуть можно только подтвержденную заявку."
+        )
 
-        items=list(rental.items.all())
-        device_ids=[i.device_id for i in items]
+    @staticmethod
+    def _transition(request_id, expected, target, error, **fields):
+        # Claim the transition before reading stock, including on SQLite.
+        requests = RentalRequest.objects.filter(pk=request_id)
+        if not requests.filter(status=expected).update(status=target, **fields):
+            if not requests.exists():
+                raise RentalRequest.DoesNotExist
+            raise ValueError(error)
 
-        devices = {
-            device.id: device
-            for device in Device.objects
-            .select_for_update()
-            .filter(id__in=device_ids)
-            .order_by("id")
-        }
+        rental = requests.get()
+        if target == "hidden":
+            return rental
 
-        for item in items:
-            device = devices[item.device_id]
-            device.quantity_storage += item.quantity
-            device.quantity_rented -= item.quantity
-            device.is_available = True
+        totals = rental.items.values("device_id").annotate(total=Sum("quantity"))
+        quantities = {row["device_id"]: row["total"] for row in totals}
+        if not quantities or any(q <= 0 for q in quantities.values()):
+            raise ValueError("В заявке нет корректного количества устройств.")
 
-        Device.objects.bulk_update(devices.values(), ["quantity_storage", "quantity_rented", "is_available"])
-        rental.status = "returned"
-        rental.save(update_fields=["status"])
+        devices = list(
+            Device.objects.select_for_update().filter(pk__in=quantities.keys())
+            .only("name", "quantity_storage", "quantity_rented").order_by("pk")
+        )
+        for device in devices:
+            amount = quantities[device.pk]
+            delta = amount if target == "approved" else -amount
+            if device.quantity_storage < delta:
+                raise ValueError(
+                    f"Недостаточно «{device.name}» на складе. "
+                    f"Доступно: {device.quantity_storage}, требуется: {amount}."
+                )
+            if device.quantity_rented + delta < 0:
+                raise ValueError(f"Количество возврата «{device.name}» превышает выданное.")
+            device.quantity_storage -= delta
+            device.quantity_rented += delta
+            device.is_available = device.quantity_storage > 0
+
+        Device.objects.bulk_update(devices, ["quantity_storage", "quantity_rented", "is_available"])
         return rental
+
 
 class CartService:
 
@@ -124,11 +109,11 @@ class CartService:
     @staticmethod
     def get(user_id: int):
         cart = CartService._get_or_create_cart(user_id)
-        return Device.objects.filter(cartitem__cart=cart)
+        return Device.objects.filter(cartitem__cart=cart).select_related("category").defer("embedding", "doc_text")
 
     @staticmethod
     def add(user_id: int, device_id: int):
-        Device.objects.get(id=device_id)  # 404 если нет
+        get_object_or_404(Device.objects.only("pk"), pk=device_id)
         cart = CartService._get_or_create_cart(user_id)
         CartItem.objects.get_or_create(cart=cart, device_id=device_id)
         return CartService.get(user_id)

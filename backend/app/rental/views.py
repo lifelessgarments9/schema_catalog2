@@ -1,5 +1,7 @@
 import io
 from django.http import FileResponse
+from django.shortcuts import get_object_or_404
+from rest_framework import serializers
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
@@ -34,7 +36,7 @@ class RentalRequestView(APIView):
             serializer = RentalRequestSerializer(page, many=True)
             return paginator.get_paginated_response(serializer.data)
 
-        rental = RentalRequest.objects.get(pk=pk)
+        rental = get_object_or_404(RentalRequest, pk=pk)
 
         if not request.user.is_staff and rental.student != request.user:
             return Response(status=403)
@@ -94,17 +96,13 @@ class CartView(APIView):
         return Response(DeviceSerializer(devices, many=True, context={"request": request}).data)
 
     def post(self, request):
-        device_id = request.data.get("device")
-        if not device_id:
-            return Response({"error": "device обязателен."}, status=status.HTTP_400_BAD_REQUEST)
-        devices = CartService.add(request.user.id, int(device_id))
+        device_id = serializers.IntegerField(min_value=1).run_validation(request.data.get("device"))
+        devices = CartService.add(request.user.id, device_id)
         return Response(DeviceSerializer(devices, many=True, context={"request": request}).data)
 
     def delete(self, request):
-        device_id = request.data.get("device")
-        if not device_id:
-            return Response({"error": "device обязателен."}, status=status.HTTP_400_BAD_REQUEST)
-        devices = CartService.remove(request.user.id, int(device_id))
+        device_id = serializers.IntegerField(min_value=1).run_validation(request.data.get("device"))
+        devices = CartService.remove(request.user.id, device_id)
         return Response(DeviceSerializer(devices, many=True, context={"request": request}).data)
 
 class RentalRequestPdfView(APIView):
