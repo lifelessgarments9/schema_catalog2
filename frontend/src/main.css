@@ -1214,7 +1214,8 @@ h6 {
     }
 
     .chat-messages {
-        padding: 0.875rem 0.75rem;
+        --chat-message-gutter: 0.75rem;
+        padding: 0.875rem var(--chat-message-gutter);
     }
 
     .chat-input {
@@ -1499,4 +1500,22 @@ a:hover .pdf-icon {
 
 .chat-message-row.assistant {
     justify-content: flex-start;
+}
+
+@media (max-width: 767.98px) {
+    .chat-bubble-with-diagram {
+        --bubble-padding-inline: 18px;
+        --bubble-border-width: 1px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding-inline: var(--bubble-padding-inline) !important;
+        border-width: var(--bubble-border-width);
+    }
+
+    .chat-bubble-with-diagram :is(.circuit-viewport, .diagram-scroll) {
+        /* Extend the scroll area through the bubble and chat gutters. */
+        margin-inline: calc(-1 * (var(--chat-message-gutter) + var(--bubble-padding-inline) + var(--bubble-border-width)));
+        overflow-x: auto;
+    }
 }

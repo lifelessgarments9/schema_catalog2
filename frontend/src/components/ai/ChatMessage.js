@@ -6,6 +6,9 @@ import CircuitDiagram from "./CircuitDiagram";
 import { ReactComponent as DeviceIcon } from '../../assets/device.svg';
 
 export default function ChatMessage({ message }) {
+    const hasDrawing = message.role === "assistant" &&
+        (message.diagram?.svg || message.diagram?.format === "circuit-v1");
+
     return (
         <div className={`mb-3 chat-message-row ${message.role === "user" ? "user" : "assistant"}`}>
             <div
@@ -13,7 +16,7 @@ export default function ChatMessage({ message }) {
                     message.role === "user"
                         ? "chat-bubble-user"
                         : "chat-bubble-assistant"
-                }`}
+                }${hasDrawing ? " chat-bubble-with-diagram" : ""}`}
             >
                 <div className="chat-message-content">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -45,7 +48,7 @@ export default function ChatMessage({ message }) {
                     )}
                 {message.role === "assistant" && message.diagram && (
                     <figure className="mt-3 mb-0 pt-3 border-top">
-                        {message.diagram.svg || message.diagram.format === "circuit-v1"
+                        {hasDrawing
                             ? <CircuitDiagram diagram={message.diagram} />
                             : <small>{message.diagram.error}</small>}
                     </figure>
