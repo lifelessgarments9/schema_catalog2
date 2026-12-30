@@ -112,7 +112,7 @@ def load_project(chat, user_message, generator):
 def project_devices(parts, sources, names):
     # Direct primary-key reload and targeted name lookup only, no retrieval pipeline.
     ids = list(dict.fromkeys(p["id"] for p in parts + sources))
-    catalog = Device.objects.defer("embedding", "doc_text")
+    catalog = Device.objects.defer("embedding")
     known = catalog.in_bulk(ids)
     selected = {i: known[i] for i in ids if i in known}
     additions = {}

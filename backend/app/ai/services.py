@@ -101,7 +101,7 @@ class ChatService:
             memory.update(domain=domain, quota=quota_domain)
             sources = [{"id": device.pk, "name": device.name} for device, _score in scored_devices]
             if domain == "catalog":
-                context = ContextBuilder().build(scored_devices, compact=memory["intent"] != "new")
+                context = ContextBuilder().build(scored_devices)
                 if memory["intent"] != "new":
                     context += circuit_context(memory, parts, sources)
             else:
@@ -123,6 +123,7 @@ class ChatService:
                     edits.append(memory["intent"])
                 drawing = build_diagram(
                     generator, message, answer, context, sources,
+                    editing=bool(parts),
                     extending=parts if set(edits) == {"add"} else (),
                 )
             if drawing and drawing.get("parts"):

@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from app.catalog.models import Device
+from app.ai.diagram import EDIT_INSTRUCTIONS, INSTRUCTIONS
 from app.ai.memory import history_messages
 from app.ai.services import ChatService
 
@@ -43,7 +44,13 @@ class ProjectMemoryTests(TestCase):
         return result["messages"][-1]
 
     def test_long_project_and_pending_change(self):
+        device = self.devices[0]
+        device.doc_text = "x" * 3000 + " PINOUT"
+        Device.objects.filter(pk=device.pk).update(doc_text=device.doc_text)
         self.assertIn("parts", self.ask("Теплица", True)["diagram"])
+        first_messages = self.generator.complete.call_args.kwargs["messages"]
+        self.assertEqual(first_messages[0]["content"], INSTRUCTIONS)
+        self.assertIn("PINOUT", json.loads(first_messages[-1]["content"])["context"])
         self.parts = []
         self.assertIn("error", self.ask("Ещё раз", True)["diagram"])
         for n in range(12):
@@ -57,9 +64,11 @@ class ProjectMemoryTests(TestCase):
         self.assertEqual(len(history), 20)
         self.assertEqual(history[0]["content"], "3")
         self.assertIn('"D2":"SOIL"', context)
+        self.assertIn("PINOUT", context)
         self.assertIn("Как добавить реле?", context)
-        payload = self.generator.complete.call_args.kwargs["messages"][-1]["content"]
-        self.assertEqual(json.loads(payload)["context"], context)
+        diagram_messages = self.generator.complete.call_args.kwargs["messages"]
+        self.assertIn(EDIT_INSTRUCTIONS, diagram_messages[0]["content"])
+        self.assertEqual(json.loads(diagram_messages[-1]["content"])["context"], context)
         self.search.assert_called_once()
 
     def test_category_reset(self):

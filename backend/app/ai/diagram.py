@@ -16,13 +16,8 @@ INSTRUCTIONS = """
 Пример формата (не копируй значения без подтверждения):
 {"parts":[{"device":1,"kind":"module","pins":{"D2":"DATA","GND":"GND","5V":"+5V"}},
 {"device":2,"kind":"module","pins":{"DATA":"DATA","GND":"GND","VCC":"+5V"}}]}
-device — номер «Устройство N» из контекста с 1. Сначала контроллер.
-Используй выбранные устройства по одному разу. Не соединяй альтернативы.
-При редактировании верни всю схему, сохрани прежние устройства и связи вне
-запрошенных изменений. Учитывай отложенные изменения. Не занимай занятые GPIO.
-При добавлении сохрани имена старых цепей и все прежние выводы.
-При удалении убери осиротевшие соединения. Если нужного нового устройства
-нет среди пронумерованных, не подменяй его случайным, верни {"parts":[]}.
+device — номер «Устройство N» из контекста с 1. Включай только выбранные в ответе
+устройства, по одному разу, сначала контроллер. Не соединяй альтернативы.
 kind: module для плат, микросхем, датчиков и модулей. Для отдельных деталей:
 resistor, capacitor, switch, motor (выводы 1 и 2), led, diode (A и K).
 pins: ключ — реальный вывод, значение — имя электрической цепи. Одинаковое
@@ -34,6 +29,13 @@ pins: ключ — реальный вывод, значение — имя эл
 Не подключай мотор напрямую к GPIO. Не выдумывай номера контактов и номиналы.
 По возможности показывай подтверждённую часть схемы без неподходящих деталей.
 Если сведений для связей недостаточно, верни {"parts":[]}.
+"""
+
+EDIT_INSTRUCTIONS = """
+Если запрос меняет сохранённую схему, верни всю схему с учётом отложенных
+изменений. Сохрани прежние устройства и связи вне запрошенных изменений.
+При добавлении сохрани имена старых цепей и все прежние выводы.
+При удалении убери осиротевшие соединения.
 """
 
 GROUND = {"GND", "AGND", "DGND", "VSS", "0V"}
@@ -215,7 +217,7 @@ def preserves_connections(previous, updated):
     return True
 
 
-def build_diagram(generator, question, answer, context, sources, *, extending=()):
+def build_diagram(generator, question, answer, context, sources, *, editing=False, extending=()):
     if len(sources) < 2:
         return {"error": "Для схемы связи нужно найти минимум два устройства в каталоге."}
     try:
@@ -223,9 +225,9 @@ def build_diagram(generator, question, answer, context, sources, *, extending=()
             "4.diagram", model=settings.AI_MODEL, temperature=0.1, max_tokens=1200,
             timeout=30,
             messages=[
-                {"role": "system", "content": INSTRUCTIONS},
+                {"role": "system", "content": INSTRUCTIONS + (EDIT_INSTRUCTIONS if editing else "")},
                 {"role": "user", "content": json.dumps({
-                    "question": question, "answer": answer[:4000], "context": context,
+                    "question": question, "answer": answer, "context": context,
                 }, ensure_ascii=False)},
             ],
         )
