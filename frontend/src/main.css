@@ -1089,6 +1089,36 @@ h6 {
     box-shadow: var(--shadow-sm);
 }
 
+.diagram-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--card-bg);
+    color: var(--accent-text);
+    border: 1px solid var(--accent-mid);
+}
+.diagram-toggle:hover {
+    background: var(--accent-pale);
+}
+.diagram-toggle[aria-pressed="true"] {
+    background: var(--accent-dark);
+    color: var(--accent-contrast);
+}
+.diagram-scroll {
+    overflow: auto;
+    background: white;
+    border-radius: var(--r-sm);
+    margin-bottom: 0.5rem;
+}
+.diagram-scroll img {
+    display: block;
+    width: 100%;
+    min-width: 520px;
+    max-height: none;
+}
+
 .chat-composer:focus-within {
     border-color: var(--accent-text);
 }

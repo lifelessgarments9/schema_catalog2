@@ -106,7 +106,7 @@ export default function ChatsPage({ currentUser }) {
         sidebarToggleRef.current?.focus();
     }
 
-    async function send(message) {
+    async function send(message, diagram) {
         if (!currentUser) {
             setShowLogin(true);
             return;
@@ -122,7 +122,7 @@ export default function ChatsPage({ currentUser }) {
 
         }
         try {
-            const result = await askAI(message, id);
+            const result = await askAI(message, id, diagram);
             if (!id) {
                 sessionStorage.removeItem("ai_waiting_new");
                 setWaitingMessage("");

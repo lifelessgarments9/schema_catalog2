@@ -331,8 +331,8 @@ export async function getChat(id) {
 }
 
 
-export async function askAI(message, chatId = null) {
-    const body = { message };
+export async function askAI(message, chatId = null, diagram = false) {
+    const body = { message, diagram };
     if (chatId) body.chat_id = chatId;
     const response = await authFetch(`${API}/ai/chat/`, {
         method: "POST",

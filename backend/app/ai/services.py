@@ -10,6 +10,7 @@ from app.ai.analyzer import QueryAnalyzer
 from app.ai.search import DeviceSearcher
 from app.ai.context import ContextBuilder
 from app.ai.generator import Generator
+from app.ai.diagram import build_diagram
 from app.ai.models import Chat, ChatMessage
 from django.shortcuts import get_object_or_404
 from app.ai.prompts import SERVICE_CONTEXT
@@ -68,7 +69,7 @@ class ChatService:
             scored_devices = searcher.search(query_embedding)
         return domain, scored_devices, analysis["domain"]
 
-    def chat(self, user, message: str, chat_id: int | None = None) -> dict:
+    def chat(self, user, message: str, chat_id: int | None = None, diagram: bool = False) -> dict:
         now = timezone.now()
 
         with transaction.atomic():
@@ -114,9 +115,14 @@ class ChatService:
                 raise ValueError("Empty assistant response")
 
             sources = [{"id": device.pk, "name": device.name} for device, _score in scored_devices]
+            drawing = None
+            if diagram and domain == "catalog":
+                drawing = build_diagram(generator, message, answer, context, sources)
 
             with transaction.atomic():
-                assistant_message = chat.messages.create(role="assistant", content=answer, sources=sources)
+                assistant_message = chat.messages.create(
+                    role="assistant", content=answer, sources=sources, diagram=drawing,
+                )
                 chat.save(update_fields=["updated_at"])
 
                 if quota_domain == "general":
@@ -151,6 +157,7 @@ class ChatService:
                     "role": "assistant",
                     "content": answer,
                     "sources": assistant_message.sources,
+                    "diagram": assistant_message.diagram,
                 },
             ],
         }

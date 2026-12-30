@@ -24,6 +24,7 @@ class AskView(APIView):
             result = ChatService().chat(
                 user=request.user,
                 message=serializer.validated_data["message"],
+                diagram=serializer.validated_data["diagram"],
                 chat_id=serializer.validated_data.get("chat_id"),
             )
             return Response(result, status=status.HTTP_200_OK)

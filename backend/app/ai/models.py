@@ -33,6 +33,7 @@ class ChatMessage(models.Model):
     )
 
     content = models.TextField()
+    diagram = models.JSONField(null=True, blank=True)
     
     sources = models.JSONField(
         default=list,

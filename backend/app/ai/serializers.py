@@ -6,7 +6,7 @@ from app.ai.models import Chat, ChatMessage
 class ChatMessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChatMessage
-        fields = ("id", "role", "content", "created_at", "sources")
+        fields = ("id", "role", "content", "created_at", "sources", "diagram")
 
 
 class ChatSerializer(serializers.ModelSerializer):
@@ -19,6 +19,7 @@ class ChatCreateSerializer(serializers.Serializer):
 
 
 class AskSerializer(serializers.Serializer):
+    diagram = serializers.BooleanField(default=False)
     message = serializers.CharField()
     chat_id = serializers.UUIDField(required=False,allow_null=True,default=None,)
 

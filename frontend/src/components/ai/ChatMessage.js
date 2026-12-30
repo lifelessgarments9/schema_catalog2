@@ -42,6 +42,18 @@ export default function ChatMessage({ message }) {
                             </div>
                         </div>
                     )}
+                {message.role === "assistant" && message.diagram && (
+                    <figure className="mt-3 mb-0 pt-3 border-top">
+                        {message.diagram.svg ? <>
+                            <figcaption className="fw-semibold mb-2">Функциональная схема</figcaption>
+                            <div className="diagram-scroll" tabIndex={0}>
+                                <img alt="Связи между найденными устройствами"
+                                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(message.diagram.svg)}`} />
+                            </div>
+                            <small>Перед подключением сверьте распиновку и питание с документацией.</small>
+                        </> : <small>{message.diagram.error}</small>}
+                    </figure>
+                )}
             </div>
         </div>
     );
