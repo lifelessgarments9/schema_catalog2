@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import CircuitDiagram from "./CircuitDiagram";
 
 import { ReactComponent as DeviceIcon } from '../../assets/device.svg';
 
@@ -21,7 +22,7 @@ export default function ChatMessage({ message }) {
                 </div>
                 {message.role === "assistant" &&
                     message.sources?.length > 0 && (
-                        <div className="mt-3 border-top pt-3">
+                    <div className="mt-3 border-top pt-3">
                             <small className="text-muted d-block mb-2">
                                 Найденные устройства:
                             </small>
@@ -44,14 +45,9 @@ export default function ChatMessage({ message }) {
                     )}
                 {message.role === "assistant" && message.diagram && (
                     <figure className="mt-3 mb-0 pt-3 border-top">
-                        {message.diagram.svg ? <>
-                            <figcaption className="fw-semibold mb-2">Функциональная схема</figcaption>
-                            <div className="diagram-scroll" tabIndex={0}>
-                                <img alt="Связи между найденными устройствами"
-                                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(message.diagram.svg)}`} />
-                            </div>
-                            <small>Перед подключением сверьте распиновку и питание с документацией.</small>
-                        </> : <small>{message.diagram.error}</small>}
+                        {message.diagram.svg
+                            ? <CircuitDiagram diagram={message.diagram} />
+                            : <small>{message.diagram.error}</small>}
                     </figure>
                 )}
             </div>

@@ -8,6 +8,7 @@ export default function ChatInput({onSend, disabled}){
     async function submit(){
         if(!text.trim()|| disabled) return;
         const msg = text;
+        setDiagram(false);
         setText("");
         if (textareaRef.current) {
             textareaRef.current.style.height = "auto";
@@ -34,15 +35,12 @@ export default function ChatInput({onSend, disabled}){
             submit();
         }}>
             <button type="button" className="diagram-toggle" disabled={disabled}
-                aria-pressed={diagram} aria-label="Схема для устройств каталога"
-                title={diagram ? "Выключить схемы" : "Добавить схему к ответам по каталогу"}
+                aria-pressed={diagram} aria-label="Создать схему"
                 onClick={() => setDiagram(value => !value)}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="8" y="2" width="8" height="6" rx="1.5" />
-                    <path d="M12 8v4M5 16v-4h14v4" />
-                    <rect x="2" y="16" width="6" height="6" rx="1.5" />
-                    <rect x="16" y="16" width="6" height="6" rx="1.5" />
+                    <path d="M2 7h5m10 0h5M4 7v9h6m4 0h6V7M10 12v8m4-8v8" />
+                    <rect x="7" y="4" width="10" height="6" rx="1" />
                 </svg>
             </button>
             <textarea

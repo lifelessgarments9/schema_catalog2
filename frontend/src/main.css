@@ -1090,6 +1090,7 @@ h6 {
 }
 
 .diagram-toggle {
+    position: relative;
     display: grid;
     place-items: center;
     flex: 0 0 44px;
@@ -1098,6 +1099,21 @@ h6 {
     background: var(--card-bg);
     color: var(--accent-text);
     border: 1px solid var(--accent-mid);
+}
+.diagram-toggle:hover::after,
+.diagram-toggle:focus-visible::after {
+    content: attr(aria-label);
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--text-main);
+    color: var(--card-bg);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 3;
 }
 .diagram-toggle:hover {
     background: var(--accent-pale);
@@ -1112,10 +1128,13 @@ h6 {
     border-radius: var(--r-sm);
     margin-bottom: 0.5rem;
 }
-.diagram-scroll img {
+.diagram-scroll svg {
     display: block;
     width: 100%;
     min-width: 520px;
+    max-width: 780px;
+    margin: auto;
+    padding: 14px;
     max-height: none;
 }
 
