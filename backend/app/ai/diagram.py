@@ -16,8 +16,13 @@ INSTRUCTIONS = """
 Пример формата (не копируй значения без подтверждения):
 {"parts":[{"device":1,"kind":"module","pins":{"D2":"DATA","GND":"GND","5V":"+5V"}},
 {"device":2,"kind":"module","pins":{"DATA":"DATA","GND":"GND","VCC":"+5V"}}]}
-device — номер «Устройство N» из контекста с 1. Включай только выбранные в ответе
-устройства, по одному разу, сначала контроллер. Не соединяй альтернативы.
+device — номер «Устройство N» из контекста с 1. Сначала контроллер.
+Используй выбранные устройства по одному разу. Не соединяй альтернативы.
+При редактировании верни всю схему, сохрани прежние устройства и связи вне
+запрошенных изменений. Учитывай отложенные изменения. Не занимай занятые GPIO.
+При добавлении сохрани имена старых цепей и все прежние выводы.
+При удалении убери осиротевшие соединения. Если нужного нового устройства
+нет среди пронумерованных, не подменяй его случайным, верни {"parts":[]}.
 kind: module для плат, микросхем, датчиков и модулей. Для отдельных деталей:
 resistor, capacitor, switch, motor (выводы 1 и 2), led, diode (A и K).
 pins: ключ — реальный вывод, значение — имя электрической цепи. Одинаковое
@@ -145,7 +150,8 @@ def render_schemdraw(parts, sources):
         number, kind, pins = part["device"], part["kind"], part["pins"]
         ref = refs[kind] + str(number)
         source = sources[number - 1]
-        legend.append({"ref": ref, "id": source["id"], "name": source["name"]})
+        legend.append({"ref": ref, "id": source["id"], "name": source["name"],
+                       "kind": kind, "pins": pins})
         name = textwrap.shorten(source["name"].replace("$", "＄"), width=16, placeholder="…")
         left = index == 0
         x = 0 if left else right
@@ -200,7 +206,16 @@ def render_schemdraw(parts, sources):
     return {"svg": ElementTree.tostring(root, encoding="unicode"), "parts": legend}
 
 
-def build_diagram(generator, question, answer, context, sources):
+def preserves_connections(previous, updated):
+    by_id = {part["id"]: part for part in updated}
+    for old in previous:
+        new = by_id.get(old["id"])
+        if not new or not old.get("pins", {}).items() <= new["pins"].items():
+            return False
+    return True
+
+
+def build_diagram(generator, question, answer, context, sources, *, extending=()):
     if len(sources) < 2:
         return {"error": "Для схемы связи нужно найти минимум два устройства в каталоге."}
     try:
@@ -210,7 +225,7 @@ def build_diagram(generator, question, answer, context, sources):
             messages=[
                 {"role": "system", "content": INSTRUCTIONS},
                 {"role": "user", "content": json.dumps({
-                    "question": question, "answer": answer, "context": context,
+                    "question": question, "answer": answer[:4000], "context": context,
                 }, ensure_ascii=False)},
             ],
         )
@@ -218,7 +233,11 @@ def build_diagram(generator, question, answer, context, sources):
         code = json.loads(raw.removeprefix("```json").removeprefix("```").removesuffix("```"))
         if code["parts"] == []:
             return {"error": "Недостаточно данных о связях. Уточните модели устройств и задачу."}
-        return render_circuit(code["parts"], sources)
+        drawing = render_circuit(code["parts"], sources)
+        if extending and (len(drawing["parts"]) <= len(extending)
+                          or not preserves_connections(extending, drawing["parts"])):
+            return {"error": "Не удалось добавить компонент с сохранением прежних соединений. Уточните модель и выводы."}
+        return drawing
     except Exception as error:
         # A diagram is optional: keep the successful text response and its sources.
         logger.warning("Diagram generation failed: %s", type(error).__name__)

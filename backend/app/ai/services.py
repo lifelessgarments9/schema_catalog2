@@ -11,6 +11,7 @@ from app.ai.search import DeviceSearcher
 from app.ai.context import ContextBuilder
 from app.ai.generator import Generator
 from app.ai.diagram import build_diagram
+from app.ai.memory import EDITS, circuit_context, load_project
 from app.ai.models import Chat, ChatMessage
 from django.shortcuts import get_object_or_404
 from app.ai.prompts import SERVICE_CONTEXT
@@ -85,43 +86,54 @@ class ChatService:
         if len(message) > 30: title += "..."
         with transaction.atomic():
             chat = self.get_or_create_chat(user, chat_id, title=title)
-            history = chat.messages.order_by("-created_at", "-pk")[:2]
-            messages = [
-                {"role": "user" if msg.role == "user" else "assistant", "content": msg.content}
-                for msg in reversed(list(history))
-            ]
             user_message = chat.messages.create(role="user", content=message)
 
         try:
             generator = Generator(chat_id=chat.pk)
-            if os.getenv("AI_RETRIEVAL_MODE", "legacy").strip().lower() == "category":
+            memory, messages, parts, scored_devices = load_project(chat, user_message, generator)
+            if memory["intent"] != "new":
+                domain, quota_domain = memory["domain"], memory["quota"]
+            elif os.getenv("AI_RETRIEVAL_MODE", "legacy").strip().lower() == "category":
                 domain, scored_devices = CategorySearch(generator).search(message, messages)
                 quota_domain = domain
             else:
                 domain, scored_devices, quota_domain = self._legacy_search(message, chat.pk)
-
-
+            memory.update(domain=domain, quota=quota_domain)
+            sources = [{"id": device.pk, "name": device.name} for device, _score in scored_devices]
             if domain == "catalog":
-                context = ContextBuilder().build(scored_devices)
+                context = ContextBuilder().build(scored_devices, compact=memory["intent"] != "new")
+                if memory["intent"] != "new":
+                    context += circuit_context(memory, parts, sources)
             else:
                 context = SERVICE_CONTEXT if domain == "service" else ""
 
             logger.info(
-                "AI retrieval: chat_id=%s results=%s", chat.pk,
+                "AI context: chat_id=%s intent=%s history=%d results=%s",
+                chat.pk, memory["intent"], len(messages),
                 [(device.pk, score) for device, score in scored_devices],
             )
             answer = generator.generate(message, context, messages)
             if not answer or not answer.strip():
                 raise ValueError("Empty assistant response")
 
-            sources = [{"id": device.pk, "name": device.name} for device, _score in scored_devices]
             drawing = None
-            if diagram and domain == "catalog":
-                drawing = build_diagram(generator, message, answer, context, sources)
+            if (diagram or memory.get("draw")) and domain == "catalog":
+                edits = [edit["intent"] for edit in memory.get("pending", [])]
+                if memory["intent"] in EDITS:
+                    edits.append(memory["intent"])
+                drawing = build_diagram(
+                    generator, message, answer, context, sources,
+                    extending=parts if set(edits) == {"add"} else (),
+                )
+            if drawing and drawing.get("parts"):
+                memory["pending"] = []
+            elif domain == "catalog" and memory["intent"] in EDITS:
+                edit = {"intent": memory["intent"], "request": message[:350]}
+                memory["pending"] = (memory["pending"] + [edit])[-3:]
 
             with transaction.atomic():
                 assistant_message = chat.messages.create(
-                    role="assistant", content=answer, sources=sources, diagram=drawing,
+                    role="assistant", content=answer, sources=sources, diagram=drawing, memory=memory,
                 )
                 chat.save(update_fields=["updated_at"])
 

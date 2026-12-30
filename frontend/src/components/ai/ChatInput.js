@@ -64,7 +64,7 @@ export default function ChatInput({onSend, disabled}){
                 }}
                 onKeyDown={handleKeyDown}
                 disabled={disabled}
-                placeholder={diagram ? "Какие устройства соединить?" : "Введите сообщение…"}
+                placeholder={diagram ? "Опишите схему которую хотите создать" : "Введите сообщение…"}
             />
             <button className="btn btn-custom" type="submit" disabled={disabled}>
                 Отправить
