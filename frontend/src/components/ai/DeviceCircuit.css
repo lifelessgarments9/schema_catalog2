@@ -1,0 +1,110 @@
+.circuit-viewport {
+    overflow: auto;
+    margin-block: 1rem;
+}
+
+.circuit-board {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--gap);
+    min-width: calc(400px + var(--gap));
+    align-items: center;
+    padding-block: 4px;
+}
+
+.circuit-wires {
+    position: absolute;
+    top: 0;
+    left: calc((100% - var(--gap)) / 2);
+    width: var(--gap);
+    height: 100%;
+    pointer-events: none;
+}
+
+.circuit-branches {
+    display: grid;
+    gap: 24px;
+}
+
+.circuit-device {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: var(--accent-pale);
+    color: var(--accent-dark);
+    box-shadow: inset 0 0 0 1px var(--accent-mid);
+    border-radius: 16px;
+    min-height: 76px;
+    padding-block: 12px;
+    flex-direction: row-reverse;
+}
+
+.circuit-device.primary-device {
+    flex-direction: row;
+}
+
+.circuit-device strong {
+    flex: 1;
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    padding-inline: 12px;
+    overflow-wrap: anywhere;
+}
+
+.circuit-pins {
+    display: grid;
+}
+
+.circuit-pin {
+    border: 0;
+    background: transparent;
+    position: relative;
+    text-align: left;
+    height: 36px;
+    padding: 0 12px;
+    font: 600 12px/1.2 monospace;
+    color: var(--text-main);
+}
+
+.primary-device .circuit-pin {
+    text-align: right;
+}
+
+.circuit-pin::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 4px);
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--wire);
+}
+
+.primary-device .circuit-pin::before {
+    left: auto;
+    right: -4px;
+}
+
+.circuit-net {
+    position: absolute;
+    top: 50%;
+    left: -76px;
+    transform: translate(-50%, -50%);
+    background: var(--card-bg);
+    color: var(--text-main);
+    border: 1px solid var(--wire);
+    border-radius: 20px;
+    padding: 5px 10px;
+    min-width: 56px;
+    text-align: center;
+}
+
+.circuit-pin:is(:hover, [aria-pressed="true"]) .circuit-net,
+.circuit-pin[aria-pressed="true"] {
+    background: var(--accent-dark);
+    color: var(--accent-contrast);
+    border-radius: 14px;
+}

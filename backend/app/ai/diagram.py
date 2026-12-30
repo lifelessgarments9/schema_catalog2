@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import re
 import textwrap
 from xml.etree import ElementTree
@@ -101,6 +102,25 @@ def validate_parts(parts, sources):
 
 
 def render_circuit(parts, sources):
+    if os.getenv("AI_DIAGRAM_RENDERER", "native") == "schemdraw":
+        return render_schemdraw(parts, sources)
+
+    validate_parts(parts, sources)
+    return {
+        "format": "circuit-v1",
+        "parts": [
+            {
+                "id": sources[part["device"] - 1]["id"],
+                "name": sources[part["device"] - 1]["name"],
+                "kind": part["kind"],
+                "pins": part["pins"],
+            }
+            for part in parts
+        ],
+    }
+
+
+def render_schemdraw(parts, sources):
     # Load the optional drawing backend only for requests that need it.
     import schemdraw
     from schemdraw import elements as elm

@@ -45,7 +45,7 @@ export default function ChatMessage({ message }) {
                     )}
                 {message.role === "assistant" && message.diagram && (
                     <figure className="mt-3 mb-0 pt-3 border-top">
-                        {message.diagram.svg
+                        {message.diagram.svg || message.diagram.format === "circuit-v1"
                             ? <CircuitDiagram diagram={message.diagram} />
                             : <small>{message.diagram.error}</small>}
                     </figure>

@@ -37,10 +37,19 @@ export default function ChatInput({onSend, disabled}){
             <button type="button" className="diagram-toggle" disabled={disabled}
                 aria-pressed={diagram} aria-label="Создать схему"
                 onClick={() => setDiagram(value => !value)}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M2 7h5m10 0h5M4 7v9h6m4 0h6V7M10 12v8m4-8v8" />
-                    <rect x="7" y="4" width="10" height="6" rx="1" />
+                <svg width="26" height="26" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+                    <path d="M16 3V29 M3 3H8L12 7 M3 10H8L12 12 M3 16H12 M3 22H8L12 20 M3 29H8L12 25
+                             M29 3H24L20 7 M29 10H24L20 12 M29 16H20 M29 22H24L20 20 M29 29H24L20 25"
+                        fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
+                    {[3, 10, 16, 22, 29].map((y, i) => (
+                        <g key={y}>
+                            <circle cx="3" cy={y} r="1.55" />
+                            <circle cx="29" cy={y} r="1.55" />
+                            <circle cx="16" cy={y} r="1.55" />
+                            <circle cx="12" cy={[7, 12, 16, 20, 25][i]} r="1.5" />
+                            <circle cx="20" cy={[7, 12, 16, 20, 25][i]} r="1.5" />
+                        </g>
+                    ))}
                 </svg>
             </button>
             <textarea

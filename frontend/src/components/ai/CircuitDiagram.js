@@ -1,5 +1,5 @@
 import { createElement, useMemo } from "react";
-import { Link } from "react-router-dom";
+import DeviceCircuit from "./DeviceCircuit";
 
 // Only copy geometry and text from Schemdraw, never event handlers or URLs.
 const shapes = new Set(["path", "circle", "ellipse", "polygon", "polyline", "text", "tspan", "g"]);
@@ -21,33 +21,30 @@ function renderShape(node, key) {
     return createElement(node.localName, props, Array.from(node.childNodes, renderShape));
 }
 
-export default function CircuitDiagram({ diagram }) {
+function SavedDrawing({ svg }) {
     const drawing = useMemo(() => {
-        const root = new DOMParser().parseFromString(diagram.svg, "image/svg+xml").documentElement;
+        const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
         if (root.localName !== "svg") return null;
         return (
             <svg viewBox={root.getAttribute("viewBox")} role="img" aria-label="Схема соединений">
                 {Array.from(root.childNodes, renderShape)}
             </svg>
         );
-    }, [diagram.svg]);
+    }, [svg]);
 
+    return <div className="diagram-scroll" tabIndex={0}>
+        {drawing || "Не удалось отобразить схему."}
+    </div>;
+}
+
+export default function CircuitDiagram({ diagram }) {
     return <>
         <figcaption className="fw-semibold mb-2">
             {diagram.parts ? "Схема соединений" : "Функциональная схема"}
         </figcaption>
-        <div className="diagram-scroll" tabIndex={0}>
-            {drawing || "Не удалось отобразить схему."}
-        </div>
-        {diagram.parts && (
-            <div className="d-flex flex-wrap gap-2 mb-2">
-                {diagram.parts.map(part => (
-                    <Link key={part.ref} to={`/device/${part.id}`} className="small">
-                        <strong>{part.ref}</strong> {part.name}
-                    </Link>
-                ))}
-            </div>
-        )}
+        {diagram.format === "circuit-v1"
+            ? <DeviceCircuit parts={diagram.parts} />
+            : <SavedDrawing svg={diagram.svg} />}
         <small>Перед подключением сверьте распиновку и питание с документацией.</small>
     </>;
 }

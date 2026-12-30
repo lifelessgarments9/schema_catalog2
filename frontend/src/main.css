@@ -1124,10 +1124,19 @@ h6 {
 }
 .diagram-scroll {
     overflow: auto;
-    background: white;
     border-radius: var(--r-sm);
     margin-bottom: 0.5rem;
 }
+.diagram-scroll [fill="#eff5ff"],
+.diagram-scroll [fill="#edf4ff"] { fill: var(--accent-pale); }
+.diagram-scroll [stroke="#263d5e"],
+.diagram-scroll [stroke="#334155"] { stroke: var(--text-main); }
+.diagram-scroll [fill="#263d5e"],
+.diagram-scroll [fill="#334155"] { fill: var(--text-main); }
+.diagram-scroll [stroke="#007563"] { stroke: var(--success-text); }
+.diagram-scroll [fill="#007563"] { fill: var(--success-text); }
+.diagram-scroll [stroke="#bd3d37"] { stroke: var(--danger-text); }
+.diagram-scroll [fill="#bd3d37"] { fill: var(--danger-text); }
 .diagram-scroll svg {
     display: block;
     width: 100%;
